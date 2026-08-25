@@ -19,7 +19,7 @@ import Login from "./pages/User/Login";
 import Register from "./pages/User/Register";
 
 import Cart from "./pages/Order/Cart";
-import Checkout from "./pages/Order/Checkout";
+import Checkout from "./pages/Order/CheckOut";
 import Orders from "./pages/Order/Orders";
 
 function App() {

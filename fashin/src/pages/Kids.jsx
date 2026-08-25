@@ -3,6 +3,12 @@ import axios from "axios";
 import { Link } from "react-router-dom";
 import { useCart } from "../context/CartContext";
 
+// =====================================================
+// BACKEND API
+// =====================================================
+
+const API = "https://fashion-3-w0ee.onrender.com";
+
 function Kids() {
   const [allProducts, setAllProducts] = useState([]);
   const [kidsBanner, setKidsBanner] = useState(null);
@@ -12,43 +18,63 @@ function Kids() {
   const [selectedType, setSelectedType] = useState("All");
   const [sortOption, setSortOption] = useState("default");
 
-  const { addToCart, cartItems } = useCart();
+  const { addToCart, cartItems = [] } = useCart();
 
   // =====================================================
-  // FETCH PRODUCTS
+  // FETCH PRODUCTS + KIDS BANNER
   // =====================================================
 
   useEffect(() => {
-    axios
-      .get("http://localhost:5000/products")
-      .then((response) => {
+    const fetchProducts = async () => {
+      try {
+        const response = await axios.get(
+          `${API}/api/product/getallproduct`
+        );
+
         console.log("PRODUCT API:", response.data);
 
-        const products = Array.isArray(
-          response.data?.products
-        )
-          ? response.data.products
-          : [];
+        let products = [];
+
+        if (Array.isArray(response.data)) {
+          products = response.data;
+        } else if (Array.isArray(response.data?.products)) {
+          products = response.data.products;
+        } else if (Array.isArray(response.data?.data)) {
+          products = response.data.data;
+        }
 
         setAllProducts(products);
-      })
-      .catch((error) => {
-        console.log("Products fetch error:", error);
+      } catch (error) {
+        console.log(
+          "Products fetch error:",
+          error.response?.data || error.message
+        );
+
         setAllProducts([]);
-      });
+      }
+    };
 
-    // =====================================================
-    // KIDS BANNER
-    // =====================================================
+    const fetchKidsBanner = async () => {
+      try {
+        const response = await axios.get(
+          `${API}/kidsCollection`
+        );
 
-    axios
-      .get("http://localhost:5000/kidsCollection")
-      .then((response) => {
+        console.log("KIDS BANNER:", response.data);
+
         setKidsBanner(response.data);
-      })
-      .catch((error) => {
-        console.log("Kids banner error:", error);
-      });
+      } catch (error) {
+        console.log(
+          "Kids banner error:",
+          error.response?.data || error.message
+        );
+
+        setKidsBanner(null);
+      }
+    };
+
+    fetchProducts();
+    fetchKidsBanner();
   }, []);
 
   // =====================================================
@@ -85,6 +111,9 @@ function Kids() {
       ${product.pName || ""}
       ${product.desc || ""}
       ${product.category || ""}
+      ${product.productType || ""}
+      ${product.type || ""}
+      ${product.gender || ""}
     `
       .toLowerCase()
       .trim();
@@ -102,6 +131,24 @@ function Kids() {
         .toLowerCase()
         .trim();
 
+      const productType = String(
+        product.productType || ""
+      )
+        .toLowerCase()
+        .trim();
+
+      const type = String(
+        product.type || ""
+      )
+        .toLowerCase()
+        .trim();
+
+      const gender = String(
+        product.gender || ""
+      )
+        .toLowerCase()
+        .trim();
+
       const pName = String(
         product.pName || ""
       ).toLowerCase();
@@ -115,10 +162,21 @@ function Kids() {
         category === "kid" ||
         category === "boys" ||
         category === "girls" ||
+
+        productType === "kids" ||
+        productType === "kid" ||
+
+        type === "boys" ||
+        type === "girls" ||
+
+        gender === "boys" ||
+        gender === "girls" ||
+
         pName.includes("kids") ||
         pName.includes("kid") ||
         pName.includes("boy") ||
         pName.includes("girl") ||
+
         desc.includes("kids") ||
         desc.includes("kid") ||
         desc.includes("boy") ||
@@ -204,6 +262,7 @@ function Kids() {
   const filteredProducts = useMemo(() => {
     let products = [...kidsProducts];
 
+    // CATEGORY
     if (selectedCategory !== "All") {
       products = products.filter((product) =>
         categoryMatches(
@@ -213,22 +272,46 @@ function Kids() {
       );
     }
 
+    // BOYS / GIRLS
     if (selectedType !== "All") {
       const selected =
         selectedType.toLowerCase();
 
       products = products.filter((product) => {
+        const productType = String(
+          product.type || ""
+        ).toLowerCase();
+
+        const gender = String(
+          product.gender || ""
+        ).toLowerCase();
+
         const text =
           getProductText(product);
 
-        return text.includes(
-          selected === "boys"
-            ? "boy"
-            : "girl"
-        );
+        if (selected === "boys") {
+          return (
+            productType === "boys" ||
+            gender === "boys" ||
+            text.includes("boys") ||
+            text.includes("boy")
+          );
+        }
+
+        if (selected === "girls") {
+          return (
+            productType === "girls" ||
+            gender === "girls" ||
+            text.includes("girls") ||
+            text.includes("girl")
+          );
+        }
+
+        return true;
       });
     }
 
+    // BRAND
     if (selectedBrand !== "All") {
       products = products.filter(
         (product) =>
@@ -236,19 +319,20 @@ function Kids() {
       );
     }
 
+    // SORT
     if (sortOption === "lowToHigh") {
       products.sort(
         (a, b) =>
-          Number(a.price) -
-          Number(b.price)
+          Number(a.price || 0) -
+          Number(b.price || 0)
       );
     }
 
     if (sortOption === "highToLow") {
       products.sort(
         (a, b) =>
-          Number(b.price) -
-          Number(a.price)
+          Number(b.price || 0) -
+          Number(a.price || 0)
       );
     }
 
@@ -289,10 +373,21 @@ function Kids() {
       Array.isArray(product.images) &&
       product.images.length > 0
     ) {
-      return (
-        product.images[0]?.url ||
-        "https://via.placeholder.com/500x600?text=No+Image"
-      );
+      const firstImage =
+        product.images[0];
+
+      if (
+        typeof firstImage === "object" &&
+        firstImage?.url
+      ) {
+        return firstImage.url;
+      }
+
+      if (
+        typeof firstImage === "string"
+      ) {
+        return firstImage;
+      }
     }
 
     return "https://via.placeholder.com/500x600?text=No+Image";
@@ -313,6 +408,10 @@ function Kids() {
     }, 100);
   };
 
+  // =====================================================
+  // RENDER
+  // =====================================================
+
   return (
     <div className="min-h-screen bg-gray-50 overflow-hidden">
 
@@ -325,6 +424,7 @@ function Kids() {
         {/* IMAGE */}
 
         <div className="absolute inset-0">
+
           <img
             src={
               kidsBanner?.image ||
@@ -333,6 +433,7 @@ function Kids() {
             alt="Kids Collection"
             className="w-full h-full object-cover object-center"
           />
+
         </div>
 
         {/* OVERLAY */}
@@ -406,7 +507,6 @@ function Kids() {
 
       </section>
 
-
       {/* =====================================================
           CONTENT
       ===================================================== */}
@@ -432,7 +532,6 @@ function Kids() {
 
         </div>
 
-
         {/* =====================================================
             FILTER
         ===================================================== */}
@@ -444,6 +543,7 @@ function Kids() {
             {/* CATEGORY */}
 
             <div>
+
               <label className="block text-sm font-semibold text-gray-600 mb-2">
                 Category
               </label>
@@ -468,12 +568,13 @@ function Kids() {
                   )
                 )}
               </select>
-            </div>
 
+            </div>
 
             {/* COLLECTION */}
 
             <div>
+
               <label className="block text-sm font-semibold text-gray-600 mb-2">
                 Collection
               </label>
@@ -498,12 +599,13 @@ function Kids() {
                   )
                 )}
               </select>
-            </div>
 
+            </div>
 
             {/* BRAND */}
 
             <div>
+
               <label className="block text-sm font-semibold text-gray-600 mb-2">
                 Brand
               </label>
@@ -528,12 +630,13 @@ function Kids() {
                   )
                 )}
               </select>
-            </div>
 
+            </div>
 
             {/* SORT */}
 
             <div>
+
               <label className="block text-sm font-semibold text-gray-600 mb-2">
                 Sort By
               </label>
@@ -547,6 +650,7 @@ function Kids() {
                 }
                 className="w-full p-3 sm:p-3.5 border border-gray-300 rounded-xl outline-none bg-white focus:ring-2 focus:ring-yellow-400 text-sm sm:text-base"
               >
+
                 <option value="default">
                   Recommended
                 </option>
@@ -562,7 +666,9 @@ function Kids() {
                 <option value="nameAZ">
                   Name: A to Z
                 </option>
+
               </select>
+
             </div>
 
           </div>
@@ -571,16 +677,17 @@ function Kids() {
             selectedBrand !== "All" ||
             selectedType !== "All" ||
             sortOption !== "default") && (
+
             <button
               onClick={clearFilters}
               className="mt-5 text-sm font-semibold text-red-500 hover:text-red-700"
             >
               ✕ Clear All Filters
             </button>
+
           )}
 
         </div>
-
 
         {/* =====================================================
             CATEGORY BUTTONS
@@ -590,6 +697,7 @@ function Kids() {
 
           {categoryOptions.map(
             (category) => (
+
               <button
                 key={category}
                 onClick={() =>
@@ -605,14 +713,14 @@ function Kids() {
               >
                 {category}
               </button>
+
             )
           )}
 
         </div>
 
-
         {/* =====================================================
-            BOYS GIRLS
+            BOYS / GIRLS
         ===================================================== */}
 
         <div className="grid grid-cols-3 gap-2 sm:flex sm:gap-3 mb-8 sm:mb-10">
@@ -658,7 +766,6 @@ function Kids() {
 
         </div>
 
-
         {/* =====================================================
             RESULT
         ===================================================== */}
@@ -677,39 +784,39 @@ function Kids() {
 
         </div>
 
-
         {/* =====================================================
             PRODUCTS
         ===================================================== */}
 
         {filteredProducts.length > 0 ? (
 
-          <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5 md:gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5 md:gap-6">
 
             {filteredProducts.map(
               (product) => {
 
                 const id =
-                  product._id;
+                  product._id || product.id;
 
                 const productAlreadyInCart =
                   cartItems?.some(
-                    (item) =>
-                      String(
-                        item.id
-                      ) === String(id) ||
-                      String(
-                        item._id
-                      ) === String(id) ||
-                      String(
-                        item.productId
-                      ) === String(id) ||
-                      String(
-                        item.productId?._id
-                      ) === String(id)
+                    (item) => {
+
+                      const cartProductId =
+                        item.productId?._id ||
+                        item.productId ||
+                        item._id ||
+                        item.id;
+
+                      return (
+                        String(cartProductId) ===
+                        String(id)
+                      );
+                    }
                   );
 
                 return (
+
                   <div
                     key={id}
                     className="group bg-white rounded-2xl overflow-hidden shadow-md hover:shadow-2xl transition"
@@ -721,6 +828,7 @@ function Kids() {
                       to={`/product/${id}`}
                       className="block overflow-hidden"
                     >
+
                       <img
                         src={getProductImage(
                           product
@@ -730,9 +838,13 @@ function Kids() {
                           "Kids Product"
                         }
                         className="w-full h-72 sm:h-80 md:h-80 lg:h-72 xl:h-80 object-cover group-hover:scale-105 transition duration-500"
+                        onError={(e) => {
+                          e.currentTarget.src =
+                            "https://via.placeholder.com/500x600?text=No+Image";
+                        }}
                       />
-                    </Link>
 
+                    </Link>
 
                     {/* DETAILS */}
 
@@ -746,10 +858,12 @@ function Kids() {
                       <Link
                         to={`/product/${id}`}
                       >
+
                         <h2 className="text-base sm:text-lg font-bold mt-2 hover:text-yellow-500 line-clamp-1">
                           {product.pName ||
                             "Kids Product"}
                         </h2>
+
                       </Link>
 
                       <p className="text-xs sm:text-sm text-gray-500 mt-1 line-clamp-2 min-h-[32px] sm:min-h-[40px]">
@@ -765,19 +879,21 @@ function Kids() {
                         Stock: {product.stock ?? 0}
                       </p>
 
-
                       {/* BUTTONS */}
 
                       <div className="grid grid-cols-2 gap-2 mt-4 sm:mt-5">
 
                         {productAlreadyInCart ? (
+
                           <Link
                             to="/cart"
                             className="bg-green-600 text-white text-center py-2.5 sm:py-3 rounded-xl font-semibold text-xs sm:text-sm hover:bg-green-700"
                           >
                             Go to Cart
                           </Link>
+
                         ) : (
+
                           <button
                             onClick={() =>
                               addToCart(
@@ -788,6 +904,7 @@ function Kids() {
                           >
                             Add to Cart
                           </button>
+
                         )}
 
                         <Link
@@ -802,6 +919,7 @@ function Kids() {
                     </div>
 
                   </div>
+
                 );
               }
             )}
@@ -832,6 +950,7 @@ function Kids() {
             </button>
 
           </div>
+
         )}
 
       </div>
