@@ -13,7 +13,7 @@ function Shop() {
   // API
   // =====================================================
 
-  const API = "http://localhost:5000/api/product";
+  const API = "https://fashion-3-w0ee.onrender.com/api/product";
 
   // =====================================================
   // STATE
@@ -23,7 +23,6 @@ function Shop() {
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [selectedProductType, setSelectedProductType] =
     useState("All");
-
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -31,7 +30,6 @@ function Shop() {
 
   const navigate = useNavigate();
   const location = useLocation();
-
   const { subcategory } = useParams();
 
   // =====================================================
@@ -42,7 +40,7 @@ function Shop() {
     return String(value || "")
       .trim()
       .toLowerCase()
-      .replace(/[\_\s-]+/g, "");
+      .replace(/[\s_-]+/g, "");
   };
 
   // =====================================================
@@ -70,13 +68,11 @@ function Shop() {
 
     if (path.startsWith("/men/")) {
       setSelectedCategory("Men");
-
       setSelectedProductType(
         subcategory
           ? decodeURIComponent(subcategory)
           : "All"
       );
-
       return;
     }
 
@@ -89,13 +85,11 @@ function Shop() {
 
     if (path.startsWith("/women/")) {
       setSelectedCategory("Women");
-
       setSelectedProductType(
         subcategory
           ? decodeURIComponent(subcategory)
           : "All"
       );
-
       return;
     }
 
@@ -108,13 +102,11 @@ function Shop() {
 
     if (path.startsWith("/kids/")) {
       setSelectedCategory("Kids");
-
       setSelectedProductType(
         subcategory
           ? decodeURIComponent(subcategory)
           : "All"
       );
-
       return;
     }
 
@@ -146,7 +138,9 @@ function Shop() {
           Array.isArray(response.data.products)
         ) {
           setAllProducts(response.data.products);
-        } else if (Array.isArray(response.data)) {
+        } else if (
+          Array.isArray(response.data)
+        ) {
           setAllProducts(response.data);
         } else {
           setAllProducts([]);
@@ -218,7 +212,9 @@ function Shop() {
       )
       .filter(Boolean);
 
-    const uniqueTypes = [...new Set(types)];
+    const uniqueTypes = [
+      ...new Set(types),
+    ];
 
     return ["All", ...uniqueTypes];
   }, [categoryProducts]);
@@ -309,7 +305,9 @@ function Shop() {
         return firstImage.url;
       }
 
-      if (typeof firstImage === "string") {
+      if (
+        typeof firstImage === "string"
+      ) {
         return firstImage;
       }
     }
@@ -400,11 +398,9 @@ function Shop() {
   return (
     <div className="min-h-screen bg-gray-50">
 
-      {/* =====================================================
-          HEADER
-      ===================================================== */}
-
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+
+        {/* HEADER */}
 
         <div className="text-center mb-8 sm:mb-10">
 
@@ -422,9 +418,7 @@ function Shop() {
 
         </div>
 
-        {/* =====================================================
-            FILTER BOX
-        ===================================================== */}
+        {/* FILTER BOX */}
 
         <div className="bg-white p-4 sm:p-5 md:p-6 rounded-2xl shadow-lg mb-8 sm:mb-10">
 
@@ -433,6 +427,7 @@ function Shop() {
             {/* CATEGORY */}
 
             <div>
+
               <label className="block font-semibold mb-2 text-sm sm:text-base">
                 Search Category
               </label>
@@ -442,6 +437,7 @@ function Shop() {
                 onChange={handleCategoryChange}
                 className="w-full p-3 sm:p-4 border border-gray-300 rounded-xl bg-white text-black outline-none focus:ring-2 focus:ring-yellow-400"
               >
+
                 <option value="All">
                   All
                 </option>
@@ -457,12 +453,15 @@ function Shop() {
                 <option value="Kids">
                   Kids
                 </option>
+
               </select>
+
             </div>
 
             {/* PRODUCT TYPE */}
 
             <div>
+
               <label className="block font-semibold mb-2 text-sm sm:text-base">
                 Product Type
               </label>
@@ -472,6 +471,7 @@ function Shop() {
                 onChange={handleProductTypeChange}
                 className="w-full p-3 sm:p-4 border border-gray-300 rounded-xl bg-white text-black outline-none focus:ring-2 focus:ring-yellow-400"
               >
+
                 {productTypeOptions.map(
                   (type) => (
                     <option
@@ -482,7 +482,9 @@ function Shop() {
                     </option>
                   )
                 )}
+
               </select>
+
             </div>
 
           </div>
@@ -500,9 +502,7 @@ function Shop() {
 
         </div>
 
-        {/* =====================================================
-            PRODUCT TYPE BUTTONS
-        ===================================================== */}
+        {/* PRODUCT TYPE BUTTONS */}
 
         <div className="mb-8 sm:mb-10">
 
@@ -510,12 +510,13 @@ function Shop() {
             Shop By Product Type
           </h3>
 
-          <div className="flex gap-2 sm:gap-3 overflow-x-auto pb-3 scrollbar-hide">
+          <div className="flex gap-2 sm:gap-3 overflow-x-auto pb-3">
 
             {productTypeOptions.map(
               (type) => (
                 <button
                   key={type}
+                  type="button"
                   onClick={() => {
                     if (type === "All") {
                       clearFilter();
@@ -542,13 +543,12 @@ function Shop() {
 
         </div>
 
-        {/* =====================================================
-            TITLE
-        ===================================================== */}
+        {/* TITLE */}
 
         <div className="flex flex-col sm:flex-row justify-between sm:items-center mb-6 gap-3">
 
           <div>
+
             <p className="text-sm text-gray-500">
               Category
             </p>
@@ -556,21 +556,24 @@ function Shop() {
             <h2 className="text-xl sm:text-2xl font-bold">
               {pageTitle}
             </h2>
+
           </div>
 
           <p className="text-gray-600 text-sm sm:text-base">
+
             Showing{" "}
+
             <span className="font-bold text-black">
               {filteredProducts.length}
             </span>{" "}
+
             products
+
           </p>
 
         </div>
 
-        {/* =====================================================
-            ERROR
-        ===================================================== */}
+        {/* ERROR */}
 
         {error && (
           <div className="bg-red-50 border border-red-200 text-red-600 p-4 rounded-xl mb-8 text-center text-sm sm:text-base">
@@ -578,9 +581,7 @@ function Shop() {
           </div>
         )}
 
-        {/* =====================================================
-            PRODUCTS
-        ===================================================== */}
+        {/* PRODUCTS */}
 
         {filteredProducts.length > 0 ? (
 
@@ -626,6 +627,7 @@ function Shop() {
                       to={`/product/${productId}`}
                       className="block"
                     >
+
                       <div className="relative overflow-hidden">
 
                         <img
@@ -643,6 +645,7 @@ function Shop() {
                         </span>
 
                       </div>
+
                     </Link>
 
                     {/* CONTENT */}
@@ -662,9 +665,11 @@ function Shop() {
                       <Link
                         to={`/product/${productId}`}
                       >
+
                         <h2 className="text-lg sm:text-xl font-bold mt-2 hover:text-yellow-500 transition line-clamp-1">
                           {productName}
                         </h2>
+
                       </Link>
 
                       {/* PRODUCT TYPE */}
@@ -677,11 +682,14 @@ function Shop() {
 
                       {/* KIDS TYPE */}
 
-                      {product.category === "Kids" &&
+                      {normalize(product.category) ===
+                        "kids" &&
                         product.type && (
+
                           <span className="inline-block bg-pink-100 text-pink-700 px-3 py-1 rounded-full text-xs font-semibold mt-2 ml-2">
                             {product.type}
                           </span>
+
                         )}
 
                       {/* DESCRIPTION */}
@@ -699,20 +707,24 @@ function Shop() {
                       {/* STOCK */}
 
                       <p className="text-sm mt-1">
+
                         {Number(product.stock) > 0 ? (
+
                           <span className="text-green-600 font-semibold">
                             ✓ In Stock ({product.stock})
                           </span>
+
                         ) : (
+
                           <span className="text-red-600 font-semibold">
                             ✕ Out of Stock
                           </span>
+
                         )}
+
                       </p>
 
-                      {/* =====================================================
-                          SIZE / AGE
-                      ===================================================== */}
+                      {/* SIZE */}
 
                       {Array.isArray(product.sizes) &&
                         product.sizes.length > 0 && (
@@ -721,12 +733,14 @@ function Shop() {
 
                             {product.sizes.map(
                               (size, index) => (
+
                                 <span
                                   key={`${productId}-${size}-${index}`}
                                   className="border border-gray-300 px-2.5 sm:px-3 py-1 rounded-lg text-xs sm:text-sm font-medium"
                                 >
                                   {size}
                                 </span>
+
                               )
                             )}
 
@@ -750,6 +764,7 @@ function Shop() {
                         ) : (
 
                           <button
+                            type="button"
                             disabled={
                               Number(product.stock) <= 0
                             }
@@ -786,9 +801,7 @@ function Shop() {
 
         ) : (
 
-          /* =====================================================
-              NO PRODUCTS
-          ===================================================== */
+          /* NO PRODUCTS */
 
           <div className="bg-white rounded-2xl shadow-md text-center py-16 sm:py-20 px-5">
 
@@ -805,6 +818,7 @@ function Shop() {
             </p>
 
             <button
+              type="button"
               onClick={clearFilter}
               className="mt-6 bg-black text-white px-6 py-3 rounded-xl font-semibold hover:bg-gray-800"
             >
@@ -816,6 +830,7 @@ function Shop() {
         )}
 
       </div>
+
     </div>
   );
 }

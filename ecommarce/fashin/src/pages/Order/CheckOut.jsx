@@ -6,7 +6,10 @@ import { useCart } from "../../context/CartContext";
 function Checkout() {
   const navigate = useNavigate();
 
-  const { cartItems = [], clearCart } = useCart();
+  const {
+    cartItems = [],
+    clearCart,
+  } = useCart();
 
   const [loading, setLoading] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState("COD");
@@ -21,19 +24,30 @@ function Checkout() {
   });
 
   // =====================================================
+  // LIVE BACKEND API
+  // =====================================================
+
+  const API =
+    "https://fashion-3-w0ee.onrender.com";
+
+  // =====================================================
   // USER ID
   // =====================================================
 
   const getUserId = () => {
     const userId = localStorage.getItem("userId");
 
-    if (userId) return userId;
+    if (userId) {
+      return userId;
+    }
 
-    const currentUser = localStorage.getItem("currentUser");
+    const currentUser =
+      localStorage.getItem("currentUser");
 
     if (currentUser) {
       try {
-        const user = JSON.parse(currentUser);
+        const user =
+          JSON.parse(currentUser);
 
         return (
           user?._id ||
@@ -41,7 +55,38 @@ function Checkout() {
           user?.userId ||
           null
         );
-      } catch {
+      } catch (error) {
+        console.error(
+          "CURRENT USER PARSE ERROR:",
+          error
+        );
+
+        return null;
+      }
+    }
+
+    // Also check "user" because your
+    // CartContext uses it
+    const storedUser =
+      localStorage.getItem("user");
+
+    if (storedUser) {
+      try {
+        const user =
+          JSON.parse(storedUser);
+
+        return (
+          user?._id ||
+          user?.id ||
+          user?.userId ||
+          null
+        );
+      } catch (error) {
+        console.error(
+          "USER PARSE ERROR:",
+          error
+        );
+
         return null;
       }
     }
@@ -74,7 +119,8 @@ function Checkout() {
 
   const subtotal = cartItems.reduce(
     (total, item) => {
-      const product = getProduct(item);
+      const product =
+        getProduct(item);
 
       const price =
         Number(product?.price || 0);
@@ -82,7 +128,10 @@ function Checkout() {
       const quantity =
         Number(item?.quantity || 1);
 
-      return total + price * quantity;
+      return (
+        total +
+        price * quantity
+      );
     },
     0
   );
@@ -102,14 +151,19 @@ function Checkout() {
   // =====================================================
 
   const handleChange = (e) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value,
-    });
+    const {
+      name,
+      value,
+    } = e.target;
+
+    setFormData((previous) => ({
+      ...previous,
+      [name]: value,
+    }));
   };
 
   // =====================================================
-  // RAZORPAY
+  // LOAD RAZORPAY
   // =====================================================
 
   const loadRazorpay = () => {
@@ -120,55 +174,79 @@ function Checkout() {
       }
 
       const script =
-        document.createElement("script");
+        document.createElement(
+          "script"
+        );
 
       script.src =
         "https://checkout.razorpay.com/v1/checkout.js";
 
-      script.onload = () =>
+      script.onload = () => {
         resolve(true);
+      };
 
-      script.onerror = () =>
+      script.onerror = () => {
         resolve(false);
+      };
 
-      document.body.appendChild(script);
+      document.body.appendChild(
+        script
+      );
     });
   };
 
   // =====================================================
-  // COD
+  // COD ORDER
   // =====================================================
 
-  const placeCODOrder = async (userId) => {
-    const response =
-      await axios.post(
-        "http://localhost:5000/api/order/checkout",
-        {
-          userId,
-          shippingAddress: formData,
-          paymentMethod: "COD",
-        }
+  const placeCODOrder = async (
+    userId
+  ) => {
+    try {
+      const response =
+        await axios.post(
+          `${API}/api/order/checkout`,
+          {
+            userId,
+
+            shippingAddress:
+              formData,
+
+            paymentMethod:
+              "COD",
+          }
+        );
+
+      console.log(
+        "COD RESPONSE:",
+        response.data
       );
 
-    console.log(
-      "COD:",
-      response.data
-    );
+      if (
+        !response.data?.success
+      ) {
+        throw new Error(
+          response.data?.message ||
+            "Order failed"
+        );
+      }
 
-    if (!response.data?.success) {
-      throw new Error(
-        response.data?.message ||
-          "Order failed"
+      alert(
+        "Order placed successfully!"
       );
+
+      clearCart();
+
+      navigate("/orders");
+    } catch (error) {
+      console.error(
+        "COD ORDER ERROR:",
+        error.response?.data ||
+          error.message
+      );
+
+      throw error;
     }
-
-    alert(
-      "Order placed successfully!"
-    );
-
-    clearCart();
-
-    navigate("/orders");
   };
 
   // =====================================================
@@ -177,6 +255,10 @@ function Checkout() {
 
   const startOnlinePayment =
     async (userId) => {
+      // -----------------------------------------------
+      // LOAD RAZORPAY
+      // -----------------------------------------------
+
       const loaded =
         await loadRazorpay();
 
@@ -186,9 +268,13 @@ function Checkout() {
         );
       }
 
+      // -----------------------------------------------
+      // CREATE RAZORPAY ORDER
+      // -----------------------------------------------
+
       const response =
         await axios.post(
-          "http://localhost:5000/api/payment/create-order",
+          `${API}/api/payment/create-order`,
           {
             userId,
             amount: total,
@@ -196,11 +282,13 @@ function Checkout() {
         );
 
       console.log(
-        "RAZORPAY ORDER:",
+        "RAZORPAY ORDER RESPONSE:",
         response.data
       );
 
-      if (!response.data?.success) {
+      if (
+        !response.data?.success
+      ) {
         throw new Error(
           response.data?.message ||
             "Unable to create payment"
@@ -210,10 +298,28 @@ function Checkout() {
       const razorpayOrder =
         response.data.order;
 
+      if (!razorpayOrder?.id) {
+        throw new Error(
+          "Razorpay order ID is missing"
+        );
+      }
+
+      // -----------------------------------------------
+      // RAZORPAY OPTIONS
+      // -----------------------------------------------
+
+      const razorpayKey =
+        import.meta.env
+          .VITE_RAZORPAY_KEY_ID;
+
+      if (!razorpayKey) {
+        throw new Error(
+          "Razorpay key is missing. Add VITE_RAZORPAY_KEY_ID in frontend environment variables."
+        );
+      }
+
       const options = {
-        key:
-          import.meta.env
-            .VITE_RAZORPAY_KEY_ID,
+        key: razorpayKey,
 
         amount:
           razorpayOrder.amount,
@@ -223,7 +329,7 @@ function Checkout() {
           "INR",
 
         name:
-          "My E-Commerce Store",
+          "Fashion E-Commerce",
 
         description:
           "Order Payment",
@@ -232,13 +338,21 @@ function Checkout() {
           razorpayOrder.id,
 
         prefill: {
-          name: formData.name,
-          contact: formData.phone,
+          name:
+            formData.name,
+
+          contact:
+            formData.phone,
         },
 
         theme: {
-          color: "#000000",
+          color:
+            "#000000",
         },
+
+        // ---------------------------------------------
+        // PAYMENT SUCCESS
+        // ---------------------------------------------
 
         handler:
           async function (
@@ -246,13 +360,13 @@ function Checkout() {
           ) {
             try {
               console.log(
-                "PAYMENT:",
+                "PAYMENT RESPONSE:",
                 paymentResponse
               );
 
               const verify =
                 await axios.post(
-                  "http://localhost:5000/api/payment/verify",
+                  `${API}/api/payment/verify`,
                   {
                     userId,
 
@@ -274,7 +388,7 @@ function Checkout() {
                 );
 
               console.log(
-                "VERIFY:",
+                "VERIFY RESPONSE:",
                 verify.data
               );
 
@@ -304,12 +418,17 @@ function Checkout() {
               alert(
                 error.response?.data
                   ?.message ||
-                  error.message
+                  error.message ||
+                  "Payment verification failed"
               );
 
               setLoading(false);
             }
           },
+
+        // ---------------------------------------------
+        // PAYMENT MODAL DISMISSED
+        // ---------------------------------------------
 
         modal: {
           ondismiss: () => {
@@ -318,10 +437,18 @@ function Checkout() {
         },
       };
 
+      // -----------------------------------------------
+      // OPEN RAZORPAY
+      // -----------------------------------------------
+
       const razorpay =
         new window.Razorpay(
           options
         );
+
+      // -----------------------------------------------
+      // PAYMENT FAILED
+      // -----------------------------------------------
 
       razorpay.on(
         "payment.failed",
@@ -352,6 +479,14 @@ function Checkout() {
     async (e) => {
       e.preventDefault();
 
+      if (loading) {
+        return;
+      }
+
+      // -----------------------------------------------
+      // GET USER ID
+      // -----------------------------------------------
+
       const userId =
         getUserId();
 
@@ -365,6 +500,10 @@ function Checkout() {
         return;
       }
 
+      // -----------------------------------------------
+      // CART CHECK
+      // -----------------------------------------------
+
       if (!cartItems.length) {
         alert(
           "Cart is empty"
@@ -374,6 +513,53 @@ function Checkout() {
 
         return;
       }
+
+      // -----------------------------------------------
+      // FORM VALIDATION
+      // -----------------------------------------------
+
+      if (
+        !formData.name.trim() ||
+        !formData.phone.trim() ||
+        !formData.address.trim() ||
+        !formData.city.trim() ||
+        !formData.state.trim() ||
+        !formData.pincode.trim()
+      ) {
+        alert(
+          "Please fill all delivery details"
+        );
+
+        return;
+      }
+
+      if (
+        !/^[0-9]{10}$/.test(
+          formData.phone
+        )
+      ) {
+        alert(
+          "Please enter a valid 10 digit phone number"
+        );
+
+        return;
+      }
+
+      if (
+        !/^[0-9]{6}$/.test(
+          formData.pincode
+        )
+      ) {
+        alert(
+          "Please enter a valid 6 digit pincode"
+        );
+
+        return;
+      }
+
+      // -----------------------------------------------
+      // START ORDER
+      // -----------------------------------------------
 
       try {
         setLoading(true);
@@ -399,6 +585,10 @@ function Checkout() {
 
           return;
         }
+
+        throw new Error(
+          "Invalid payment method"
+        );
       } catch (error) {
         console.error(
           "CHECKOUT ERROR:",
@@ -424,7 +614,6 @@ function Checkout() {
   if (!cartItems.length) {
     return (
       <div className="min-h-[70vh] flex items-center justify-center px-4">
-
         <div className="text-center max-w-md w-full">
 
           <div className="text-6xl mb-5">
@@ -460,7 +649,6 @@ function Checkout() {
           </button>
 
         </div>
-
       </div>
     );
   }
@@ -470,17 +658,19 @@ function Checkout() {
   // =====================================================
 
   return (
-    <div className="
-      max-w-7xl
-      mx-auto
-      px-3
-      sm:px-5
-      md:px-8
-      lg:px-10
-      py-8
-      sm:py-10
-      lg:py-12
-    ">
+    <div
+      className="
+        max-w-7xl
+        mx-auto
+        px-3
+        sm:px-5
+        md:px-8
+        lg:px-10
+        py-8
+        sm:py-10
+        lg:py-12
+      "
+    >
 
       {/* =================================================
           HEADER
@@ -488,33 +678,39 @@ function Checkout() {
 
       <div className="mb-7 sm:mb-10">
 
-        <p className="
-          text-yellow-600
-          uppercase
-          tracking-[0.2em]
-          text-xs
-          sm:text-sm
-          font-semibold
-        ">
+        <p
+          className="
+            text-yellow-600
+            uppercase
+            tracking-[0.2em]
+            text-xs
+            sm:text-sm
+            font-semibold
+          "
+        >
           Secure Checkout
         </p>
 
-        <h1 className="
-          text-3xl
-          sm:text-4xl
-          lg:text-5xl
-          font-bold
-          mt-2
-        ">
+        <h1
+          className="
+            text-3xl
+            sm:text-4xl
+            lg:text-5xl
+            font-bold
+            mt-2
+          "
+        >
           Checkout
         </h1>
 
-        <p className="
-          text-gray-500
-          mt-2
-          text-sm
-          sm:text-base
-        ">
+        <p
+          className="
+            text-gray-500
+            mt-2
+            text-sm
+            sm:text-base
+          "
+        >
           Complete your order and choose
           your payment method.
         </p>
@@ -526,7 +722,9 @@ function Checkout() {
       ================================================= */}
 
       <form
-        onSubmit={handlePlaceOrder}
+        onSubmit={
+          handlePlaceOrder
+        }
         className="
           grid
           grid-cols-1
@@ -547,31 +745,37 @@ function Checkout() {
               DELIVERY ADDRESS
           ================================================= */}
 
-          <div className="
-            bg-white
-            border
-            rounded-2xl
-            p-4
-            sm:p-6
-            shadow-sm
-          ">
+          <div
+            className="
+              bg-white
+              border
+              rounded-2xl
+              p-4
+              sm:p-6
+              shadow-sm
+            "
+          >
 
-            <h2 className="
-              text-xl
-              sm:text-2xl
-              font-bold
-              mb-5
-              sm:mb-6
-            ">
+            <h2
+              className="
+                text-xl
+                sm:text-2xl
+                font-bold
+                mb-5
+                sm:mb-6
+              "
+            >
               Delivery Address
             </h2>
 
-            <div className="
-              grid
-              grid-cols-1
-              md:grid-cols-2
-              gap-4
-            ">
+            <div
+              className="
+                grid
+                grid-cols-1
+                md:grid-cols-2
+                gap-4
+              "
+            >
 
               {/* NAME */}
 
@@ -585,7 +789,9 @@ function Checkout() {
                   name="name"
                   placeholder="Enter full name"
                   value={formData.name}
-                  onChange={handleChange}
+                  onChange={
+                    handleChange
+                  }
                   required
                   className="
                     w-full
@@ -614,7 +820,9 @@ function Checkout() {
                   name="phone"
                   placeholder="Enter 10 digit number"
                   value={formData.phone}
-                  onChange={handleChange}
+                  onChange={
+                    handleChange
+                  }
                   required
                   maxLength="10"
                   pattern="[0-9]{10}"
@@ -644,8 +852,12 @@ function Checkout() {
                 <textarea
                   name="address"
                   placeholder="House No, Street, Area"
-                  value={formData.address}
-                  onChange={handleChange}
+                  value={
+                    formData.address
+                  }
+                  onChange={
+                    handleChange
+                  }
                   required
                   rows="3"
                   className="
@@ -677,8 +889,12 @@ function Checkout() {
                   type="text"
                   name="city"
                   placeholder="City"
-                  value={formData.city}
-                  onChange={handleChange}
+                  value={
+                    formData.city
+                  }
+                  onChange={
+                    handleChange
+                  }
                   required
                   className="
                     w-full
@@ -707,8 +923,12 @@ function Checkout() {
                   type="text"
                   name="state"
                   placeholder="State"
-                  value={formData.state}
-                  onChange={handleChange}
+                  value={
+                    formData.state
+                  }
+                  onChange={
+                    handleChange
+                  }
                   required
                   className="
                     w-full
@@ -737,8 +957,12 @@ function Checkout() {
                   type="text"
                   name="pincode"
                   placeholder="6 digit pincode"
-                  value={formData.pincode}
-                  onChange={handleChange}
+                  value={
+                    formData.pincode
+                  }
+                  onChange={
+                    handleChange
+                  }
                   required
                   maxLength="6"
                   pattern="[0-9]{6}"
@@ -766,22 +990,26 @@ function Checkout() {
               PAYMENT
           ================================================= */}
 
-          <div className="
-            bg-white
-            border
-            rounded-2xl
-            p-4
-            sm:p-6
-            shadow-sm
-          ">
+          <div
+            className="
+              bg-white
+              border
+              rounded-2xl
+              p-4
+              sm:p-6
+              shadow-sm
+            "
+          >
 
-            <h2 className="
-              text-xl
-              sm:text-2xl
-              font-bold
-              mb-5
-              sm:mb-6
-            ">
+            <h2
+              className="
+                text-xl
+                sm:text-2xl
+                font-bold
+                mb-5
+                sm:mb-6
+              "
+            >
               Payment Method
             </h2>
 
@@ -790,7 +1018,9 @@ function Checkout() {
             <div
               onClick={() =>
                 !loading &&
-                setPaymentMethod("COD")
+                setPaymentMethod(
+                  "COD"
+                )
               }
               className={`
                 cursor-pointer
@@ -801,7 +1031,8 @@ function Checkout() {
                 mb-4
                 transition
                 ${
-                  paymentMethod === "COD"
+                  paymentMethod ===
+                  "COD"
                     ? "border-black bg-gray-100"
                     : "border-gray-300 hover:border-gray-500"
                 }
@@ -813,10 +1044,13 @@ function Checkout() {
                 <input
                   type="radio"
                   checked={
-                    paymentMethod === "COD"
+                    paymentMethod ===
+                    "COD"
                   }
                   onChange={() =>
-                    setPaymentMethod("COD")
+                    setPaymentMethod(
+                      "COD"
+                    )
                   }
                   className="
                     w-5
@@ -828,19 +1062,23 @@ function Checkout() {
 
                 <div>
 
-                  <h3 className="
-                    text-base
-                    sm:text-lg
-                    font-bold
-                  ">
+                  <h3
+                    className="
+                      text-base
+                      sm:text-lg
+                      font-bold
+                    "
+                  >
                     💵 Cash on Delivery
                   </h3>
 
-                  <p className="
-                    text-gray-500
-                    text-sm
-                    mt-1
-                  ">
+                  <p
+                    className="
+                      text-gray-500
+                      text-sm
+                      mt-1
+                    "
+                  >
                     Pay when your order arrives.
                   </p>
 
@@ -855,7 +1093,9 @@ function Checkout() {
             <div
               onClick={() =>
                 !loading &&
-                setPaymentMethod("ONLINE")
+                setPaymentMethod(
+                  "ONLINE"
+                )
               }
               className={`
                 cursor-pointer
@@ -865,7 +1105,8 @@ function Checkout() {
                 sm:p-5
                 transition
                 ${
-                  paymentMethod === "ONLINE"
+                  paymentMethod ===
+                  "ONLINE"
                     ? "border-black bg-gray-100"
                     : "border-gray-300 hover:border-gray-500"
                 }
@@ -877,10 +1118,13 @@ function Checkout() {
                 <input
                   type="radio"
                   checked={
-                    paymentMethod === "ONLINE"
+                    paymentMethod ===
+                    "ONLINE"
                   }
                   onChange={() =>
-                    setPaymentMethod("ONLINE")
+                    setPaymentMethod(
+                      "ONLINE"
+                    )
                   }
                   className="
                     w-5
@@ -892,19 +1136,23 @@ function Checkout() {
 
                 <div>
 
-                  <h3 className="
-                    text-base
-                    sm:text-lg
-                    font-bold
-                  ">
+                  <h3
+                    className="
+                      text-base
+                      sm:text-lg
+                      font-bold
+                    "
+                  >
                     📱 Online Payment
                   </h3>
 
-                  <p className="
-                    text-gray-500
-                    text-sm
-                    mt-1
-                  ">
+                  <p
+                    className="
+                      text-gray-500
+                      text-sm
+                      mt-1
+                    "
+                  >
                     Pay securely using Razorpay.
                   </p>
 
@@ -914,23 +1162,28 @@ function Checkout() {
 
               {/* ONLINE METHODS */}
 
-              {paymentMethod === "ONLINE" && (
-                <div className="
-                  grid
-                  grid-cols-2
-                  sm:grid-cols-4
-                  gap-3
-                  mt-5
-                ">
+              {paymentMethod ===
+                "ONLINE" && (
+                <div
+                  className="
+                    grid
+                    grid-cols-2
+                    sm:grid-cols-4
+                    gap-3
+                    mt-5
+                  "
+                >
 
-                  <div className="
-                    border
-                    rounded-xl
-                    p-3
-                    sm:p-4
-                    text-center
-                    bg-white
-                  ">
+                  <div
+                    className="
+                      border
+                      rounded-xl
+                      p-3
+                      sm:p-4
+                      text-center
+                      bg-white
+                    "
+                  >
                     <div className="text-xl sm:text-2xl">
                       📱
                     </div>
@@ -940,14 +1193,16 @@ function Checkout() {
                     </p>
                   </div>
 
-                  <div className="
-                    border
-                    rounded-xl
-                    p-3
-                    sm:p-4
-                    text-center
-                    bg-white
-                  ">
+                  <div
+                    className="
+                      border
+                      rounded-xl
+                      p-3
+                      sm:p-4
+                      text-center
+                      bg-white
+                    "
+                  >
                     <div className="text-xl sm:text-2xl">
                       📲
                     </div>
@@ -957,14 +1212,16 @@ function Checkout() {
                     </p>
                   </div>
 
-                  <div className="
-                    border
-                    rounded-xl
-                    p-3
-                    sm:p-4
-                    text-center
-                    bg-white
-                  ">
+                  <div
+                    className="
+                      border
+                      rounded-xl
+                      p-3
+                      sm:p-4
+                      text-center
+                      bg-white
+                    "
+                  >
                     <div className="text-xl sm:text-2xl">
                       💳
                     </div>
@@ -974,14 +1231,16 @@ function Checkout() {
                     </p>
                   </div>
 
-                  <div className="
-                    border
-                    rounded-xl
-                    p-3
-                    sm:p-4
-                    text-center
-                    bg-white
-                  ">
+                  <div
+                    className="
+                      border
+                      rounded-xl
+                      p-3
+                      sm:p-4
+                      text-center
+                      bg-white
+                    "
+                  >
                     <div className="text-xl sm:text-2xl">
                       🏦
                     </div>
@@ -1006,24 +1265,28 @@ function Checkout() {
 
         <div>
 
-          <div className="
-            bg-gray-50
-            border
-            rounded-2xl
-            p-4
-            sm:p-6
-            lg:sticky
-            lg:top-24
-            shadow-sm
-          ">
+          <div
+            className="
+              bg-gray-50
+              border
+              rounded-2xl
+              p-4
+              sm:p-6
+              lg:sticky
+              lg:top-24
+              shadow-sm
+            "
+          >
 
-            <h2 className="
-              text-xl
-              sm:text-2xl
-              font-bold
-              mb-5
-              sm:mb-6
-            ">
+            <h2
+              className="
+                text-xl
+                sm:text-2xl
+                font-bold
+                mb-5
+                sm:mb-6
+              "
+            >
               Order Summary
             </h2>
 
@@ -1033,7 +1296,6 @@ function Checkout() {
 
               {cartItems.map(
                 (item, index) => {
-
                   const product =
                     getProduct(item);
 
@@ -1068,11 +1330,15 @@ function Checkout() {
                         × {quantity}
                       </span>
 
-                      <span className="
-                        font-bold
-                        whitespace-nowrap
-                      ">
-                        ₹{price * quantity}
+                      <span
+                        className="
+                          font-bold
+                          whitespace-nowrap
+                        "
+                      >
+                        ₹
+                        {price *
+                          quantity}
                       </span>
 
                     </div>
@@ -1084,19 +1350,24 @@ function Checkout() {
 
             {/* PRICE */}
 
-            <div className="
-              border-t
-              pt-5
-              mt-5
-            ">
+            <div
+              className="
+                border-t
+                pt-5
+                mt-5
+              "
+            >
 
-              <div className="
-                flex
-                justify-between
-                mb-3
-                text-sm
-                sm:text-base
-              ">
+              <div
+                className="
+                  flex
+                  justify-between
+                  mb-3
+                  text-sm
+                  sm:text-base
+                "
+              >
+
                 <span>
                   Subtotal
                 </span>
@@ -1104,39 +1375,48 @@ function Checkout() {
                 <span>
                   ₹{subtotal}
                 </span>
+
               </div>
 
-              <div className="
-                flex
-                justify-between
-                mb-3
-                text-sm
-                sm:text-base
-              ">
+              <div
+                className="
+                  flex
+                  justify-between
+                  mb-3
+                  text-sm
+                  sm:text-base
+                "
+              >
+
                 <span>
                   Delivery
                 </span>
 
-                <span className={
-                  delivery === 0
-                    ? "text-green-600 font-semibold"
-                    : ""
-                }>
+                <span
+                  className={
+                    delivery === 0
+                      ? "text-green-600 font-semibold"
+                      : ""
+                  }
+                >
                   {delivery === 0
                     ? "FREE"
                     : `₹${delivery}`}
                 </span>
+
               </div>
 
-              <div className="
-                border-t
-                pt-4
-                flex
-                justify-between
-                text-lg
-                sm:text-xl
-                font-bold
-              ">
+              <div
+                className="
+                  border-t
+                  pt-4
+                  flex
+                  justify-between
+                  text-lg
+                  sm:text-xl
+                  font-bold
+                "
+              >
 
                 <span>
                   Total
@@ -1152,29 +1432,36 @@ function Checkout() {
 
             {/* SELECTED PAYMENT */}
 
-            <div className="
-              mt-5
-              bg-white
-              border
-              rounded-xl
-              p-4
-            ">
+            <div
+              className="
+                mt-5
+                bg-white
+                border
+                rounded-xl
+                p-4
+              "
+            >
 
-              <p className="
-                text-xs
-                sm:text-sm
-                text-gray-500
-              ">
+              <p
+                className="
+                  text-xs
+                  sm:text-sm
+                  text-gray-500
+                "
+              >
                 Selected Payment
               </p>
 
-              <p className="
-                font-bold
-                mt-1
-                text-sm
-                sm:text-base
-              ">
-                {paymentMethod === "COD"
+              <p
+                className="
+                  font-bold
+                  mt-1
+                  text-sm
+                  sm:text-base
+                "
+              >
+                {paymentMethod ===
+                "COD"
                   ? "💵 Cash on Delivery"
                   : "📱 Online Payment"}
               </p>
@@ -1205,7 +1492,8 @@ function Checkout() {
             >
               {loading
                 ? "Processing..."
-                : paymentMethod === "COD"
+                : paymentMethod ===
+                  "COD"
                 ? "Place COD Order"
                 : `Pay ₹${total} Now`}
             </button>

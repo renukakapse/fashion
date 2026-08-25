@@ -78,7 +78,6 @@ function Cart() {
     return (
       <div className="min-h-[70vh] flex items-center justify-center px-4">
         <div className="text-center max-w-md w-full">
-
           <div className="text-6xl sm:text-7xl mb-5">
             🛒
           </div>
@@ -88,8 +87,7 @@ function Cart() {
           </h1>
 
           <p className="text-gray-500 mt-3 text-sm sm:text-base">
-            Looks like you haven't added
-            anything yet.
+            Looks like you haven't added anything yet.
           </p>
 
           <Link
@@ -98,7 +96,6 @@ function Cart() {
           >
             Continue Shopping
           </Link>
-
         </div>
       </div>
     );
@@ -116,7 +113,6 @@ function Cart() {
       ========================================== */}
 
       <div className="mb-7 sm:mb-10">
-
         <h1 className="text-3xl sm:text-4xl font-bold">
           Shopping Cart
         </h1>
@@ -125,7 +121,6 @@ function Cart() {
           {cartItems.length} product
           {cartItems.length > 1 ? "s" : ""} in your cart
         </p>
-
       </div>
 
       {/* ==========================================
@@ -168,7 +163,7 @@ function Cart() {
               >
 
                 {/* ==================================
-                    MOBILE/TABLET PRODUCT
+                    PRODUCT
                 ================================== */}
 
                 <div className="flex gap-3 sm:gap-5">
@@ -184,7 +179,6 @@ function Cart() {
                       alt={productName}
                       className="
                         w-24 h-32
-                        xs:w-28 xs:h-36
                         sm:w-32 sm:h-40
                         md:w-36 md:h-44
                         object-cover
@@ -215,15 +209,17 @@ function Cart() {
                         <Link
                           to={`/product/${productId}`}
                         >
-                          <h2 className="
-                            text-base
-                            sm:text-lg
-                            md:text-xl
-                            font-bold
-                            mt-1
-                            hover:text-yellow-500
-                            line-clamp-2
-                          ">
+                          <h2
+                            className="
+                              text-base
+                              sm:text-lg
+                              md:text-xl
+                              font-bold
+                              mt-1
+                              hover:text-yellow-500
+                              line-clamp-2
+                            "
+                          >
                             {productName}
                           </h2>
                         </Link>
@@ -268,18 +264,20 @@ function Cart() {
                           Size:
                         </span>
 
-                        <span className="
-                          ml-1 sm:ml-2
-                          inline-flex
-                          items-center
-                          justify-center
-                          w-8 h-7
-                          sm:w-10 sm:h-8
-                          border
-                          rounded-lg
-                          font-bold
-                          text-xs sm:text-sm
-                        ">
+                        <span
+                          className="
+                            ml-1 sm:ml-2
+                            inline-flex
+                            items-center
+                            justify-center
+                            w-8 h-7
+                            sm:w-10 sm:h-8
+                            border
+                            rounded-lg
+                            font-bold
+                            text-xs sm:text-sm
+                          "
+                        >
                           {item.selectedSize}
                         </span>
 
@@ -288,15 +286,17 @@ function Cart() {
 
                     {/* PRICE + QUANTITY */}
 
-                    <div className="
-                      mt-3 sm:mt-5
-                      flex
-                      flex-col
-                      sm:flex-row
-                      sm:items-center
-                      sm:justify-between
-                      gap-3
-                    ">
+                    <div
+                      className="
+                        mt-3 sm:mt-5
+                        flex
+                        flex-col
+                        sm:flex-row
+                        sm:items-center
+                        sm:justify-between
+                        gap-3
+                      "
+                    >
 
                       {/* PRICE */}
 
@@ -306,15 +306,17 @@ function Cart() {
 
                       {/* QUANTITY */}
 
-                      <div className="
-                        flex
-                        items-center
-                        border
-                        border-gray-300
-                        rounded-lg
-                        overflow-hidden
-                        w-fit
-                      ">
+                      <div
+                        className="
+                          flex
+                          items-center
+                          border
+                          border-gray-300
+                          rounded-lg
+                          overflow-hidden
+                          w-fit
+                        "
+                      >
 
                         <button
                           onClick={() =>
@@ -339,13 +341,15 @@ function Cart() {
                           −
                         </button>
 
-                        <span className="
-                          w-9
-                          sm:w-12
-                          text-center
-                          font-bold
-                          text-sm sm:text-base
-                        ">
+                        <span
+                          className="
+                            w-9
+                            sm:w-12
+                            text-center
+                            font-bold
+                            text-sm sm:text-base
+                          "
+                        >
                           {itemQuantity}
                         </span>
 
@@ -404,15 +408,17 @@ function Cart() {
 
         <div>
 
-          <div className="
-            bg-gray-50
-            border
-            rounded-2xl
-            p-4
-            sm:p-6
-            lg:sticky
-            lg:top-24
-          ">
+          <div
+            className="
+              bg-gray-50
+              border
+              rounded-2xl
+              p-4
+              sm:p-6
+              lg:sticky
+              lg:top-24
+            "
+          >
 
             <h2 className="text-xl sm:text-2xl font-bold mb-5 sm:mb-6">
               Order Summary
@@ -458,21 +464,23 @@ function Cart() {
 
             {subtotal > 0 && subtotal < 999 && (
               <p className="text-xs text-gray-500 mb-4 leading-relaxed">
-                Add ₹{999 - subtotal} more for
-                FREE delivery.
+                Add ₹{999 - subtotal} more for FREE
+                delivery.
               </p>
             )}
 
             {/* TOTAL */}
 
-            <div className="
-              border-t
-              pt-4
-              flex
-              justify-between
-              text-lg
-              sm:text-xl
-            ">
+            <div
+              className="
+                border-t
+                pt-4
+                flex
+                justify-between
+                text-lg
+                sm:text-xl
+              "
+            >
 
               <span className="font-bold">
                 Total

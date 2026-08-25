@@ -8,7 +8,9 @@ function Women() {
   // API
   // =====================================================
 
-  const API = "http://localhost:5000/api/product";
+  const API = "https://fashion-3-w0ee.onrender.com/api/product";
+  const BANNER_API =
+    "https://fashion-3-w0ee.onrender.com/womenCollection";
 
   // =====================================================
   // STATE
@@ -72,7 +74,7 @@ function Women() {
   };
 
   // =====================================================
-  // FETCH PRODUCTS + BANNER
+  // FETCH PRODUCTS
   // =====================================================
 
   useEffect(() => {
@@ -126,17 +128,25 @@ function Women() {
   // =====================================================
 
   useEffect(() => {
-    axios
-      .get("http://localhost:5000/womenCollection")
-      .then((response) => {
-        setWomenBanner(response.data);
-      })
-      .catch((error) => {
+    const fetchWomenBanner = async () => {
+      try {
+        const response = await axios.get(BANNER_API);
+
         console.log(
-          "Women banner fetch error:",
-          error
+          "WOMEN BANNER RESPONSE:",
+          response.data
         );
-      });
+
+        setWomenBanner(response.data);
+      } catch (error) {
+        console.error(
+          "Women banner fetch error:",
+          error.response?.data || error.message
+        );
+      }
+    };
+
+    fetchWomenBanner();
   }, []);
 
   // =====================================================
@@ -145,9 +155,7 @@ function Women() {
 
   const womenProducts = useMemo(() => {
     return allProducts.filter((product) => {
-      return (
-        normalize(product.category) === "women"
-      );
+      return normalize(product?.category) === "women";
     });
   }, [allProducts]);
 
@@ -158,13 +166,11 @@ function Women() {
   const productTypeOptions = useMemo(() => {
     const types = womenProducts
       .map((product) =>
-        String(product.productType || "").trim()
+        String(product?.productType || "").trim()
       )
       .filter(Boolean);
 
-    const uniqueTypes = [
-      ...new Set(types),
-    ];
+    const uniqueTypes = [...new Set(types)];
 
     return ["All", ...uniqueTypes];
   }, [womenProducts]);
@@ -176,14 +182,11 @@ function Women() {
   const brands = useMemo(() => {
     const brandList = womenProducts
       .map((product) =>
-        String(product.brand || "").trim()
+        String(product?.brand || "").trim()
       )
       .filter(Boolean);
 
-    return [
-      "All",
-      ...new Set(brandList),
-    ];
+    return ["All", ...new Set(brandList)];
   }, [womenProducts]);
 
   // =====================================================
@@ -193,18 +196,15 @@ function Women() {
   const filteredProducts = useMemo(() => {
     let products = [...womenProducts];
 
-    // ---------------------------------------------------
     // SEARCH
-    // ---------------------------------------------------
-
     if (searchTerm.trim() !== "") {
       const search = normalize(searchTerm);
 
       products = products.filter((product) => {
-        const name = normalize(product.pName);
-        const brand = normalize(product.brand);
-        const type = normalize(product.productType);
-        const category = normalize(product.category);
+        const name = normalize(product?.pName);
+        const brand = normalize(product?.brand);
+        const type = normalize(product?.productType);
+        const category = normalize(product?.category);
 
         return (
           name.includes(search) ||
@@ -215,55 +215,46 @@ function Women() {
       });
     }
 
-    // ---------------------------------------------------
     // PRODUCT TYPE
-    // ---------------------------------------------------
-
     if (selectedProductType !== "All") {
       products = products.filter((product) => {
         return (
-          normalize(product.productType) ===
+          normalize(product?.productType) ===
           normalize(selectedProductType)
         );
       });
     }
 
-    // ---------------------------------------------------
     // BRAND
-    // ---------------------------------------------------
-
     if (selectedBrand !== "All") {
       products = products.filter(
         (product) =>
-          String(product.brand || "").trim() ===
+          String(product?.brand || "").trim() ===
           selectedBrand
       );
     }
 
-    // ---------------------------------------------------
     // SORT
-    // ---------------------------------------------------
-
     if (sortOption === "lowToHigh") {
       products.sort(
         (a, b) =>
-          Number(a.price || 0) -
-          Number(b.price || 0)
+          Number(a?.price || 0) -
+          Number(b?.price || 0)
       );
     }
 
     if (sortOption === "highToLow") {
       products.sort(
         (a, b) =>
-          Number(b.price || 0) -
-          Number(a.price || 0)
+          Number(b?.price || 0) -
+          Number(a?.price || 0)
       );
     }
 
     if (sortOption === "nameAZ") {
       products.sort((a, b) =>
-        String(a.pName || "").localeCompare(
-          String(b.pName || "")
+        String(a?.pName || "").localeCompare(
+          String(b?.pName || "")
         )
       );
     }
@@ -289,7 +280,7 @@ function Women() {
   };
 
   // =====================================================
-  // CATEGORY CLICK
+  // PRODUCT TYPE CLICK
   // =====================================================
 
   const handleProductTypeClick = (type) => {
@@ -316,10 +307,7 @@ function Women() {
         cartProduct?._id ||
         cartProduct?.id;
 
-      return (
-        String(cartId) ===
-        String(productId)
-      );
+      return String(cartId) === String(productId);
     });
   };
 
@@ -337,15 +325,14 @@ function Women() {
         return;
       }
 
-      if (Number(product.stock) <= 0) {
+      if (Number(product?.stock || 0) <= 0) {
         alert("Product is out of stock");
         return;
       }
 
-      // ProductDetails मध्ये size/age select करण्यासाठी
-      // पाठवणे जास्त योग्य आहे.
+      // Size available असल्यास Product Details वर पाठवा
       if (
-        Array.isArray(product.sizes) &&
+        Array.isArray(product?.sizes) &&
         product.sizes.length > 0
       ) {
         window.location.href =
@@ -385,11 +372,9 @@ function Women() {
     return (
       <div className="min-h-[70vh] flex items-center justify-center px-4">
         <div className="text-center">
-
           <div
             className="
-              w-14
-              h-14
+              w-14 h-14
               border-4
               border-yellow-400
               border-t-transparent
@@ -402,7 +387,6 @@ function Women() {
           <p className="mt-4 text-gray-500">
             Loading women's products...
           </p>
-
         </div>
       </div>
     );
@@ -428,27 +412,20 @@ function Women() {
           text-white
         "
       >
-
-        {/* BACKGROUND */}
-
         <div className="absolute inset-0">
-
           <img
             src={
               womenBanner?.image ||
               "https://images.unsplash.com/photo-1483985988355-763728e1935b"
             }
             alt="Women's Collection"
-            className="
-              w-full
-              h-full
-              object-cover
-            "
+            className="w-full h-full object-cover"
+            onError={(e) => {
+              e.currentTarget.src =
+                "https://images.unsplash.com/photo-1483985988355-763728e1935b";
+            }}
           />
-
         </div>
-
-        {/* OVERLAY */}
 
         <div className="absolute inset-0 bg-black/50" />
 
@@ -462,8 +439,6 @@ function Women() {
             to-transparent
           "
         />
-
-        {/* CONTENT */}
 
         <div
           className="
@@ -482,7 +457,6 @@ function Women() {
             md:min-h-[600px]
           "
         >
-
           <div className="max-w-2xl">
 
             <p
@@ -543,7 +517,6 @@ function Women() {
                 md:mt-9
               "
             >
-
               <button
                 onClick={() =>
                   handleProductTypeClick("All")
@@ -585,14 +558,9 @@ function Women() {
               >
                 Explore Dresses
               </button>
-
             </div>
-
           </div>
-
         </div>
-
-        {/* CURVE */}
 
         <div
           className="
@@ -606,7 +574,6 @@ function Women() {
             rounded-t-[50%]
           "
         />
-
       </section>
 
       {/* =================================================
@@ -669,7 +636,6 @@ function Women() {
             Discover beautiful styles for everyday
             wear, parties and special occasions.
           </p>
-
         </div>
 
         {/* =================================================
@@ -687,7 +653,6 @@ function Women() {
             mb-8
           "
         >
-
           <div
             className="
               grid
@@ -701,15 +666,7 @@ function Women() {
             {/* SEARCH */}
 
             <div>
-              <label
-                className="
-                  block
-                  text-sm
-                  font-semibold
-                  text-gray-600
-                  mb-2
-                "
-              >
+              <label className="block text-sm font-semibold text-gray-600 mb-2">
                 Search
               </label>
 
@@ -736,15 +693,7 @@ function Women() {
             {/* PRODUCT TYPE */}
 
             <div>
-              <label
-                className="
-                  block
-                  text-sm
-                  font-semibold
-                  text-gray-600
-                  mb-2
-                "
-              >
+              <label className="block text-sm font-semibold text-gray-600 mb-2">
                 Product Type
               </label>
 
@@ -783,15 +732,7 @@ function Women() {
             {/* BRAND */}
 
             <div>
-              <label
-                className="
-                  block
-                  text-sm
-                  font-semibold
-                  text-gray-600
-                  mb-2
-                "
-              >
+              <label className="block text-sm font-semibold text-gray-600 mb-2">
                 Brand
               </label>
 
@@ -828,15 +769,7 @@ function Women() {
             {/* SORT */}
 
             <div>
-              <label
-                className="
-                  block
-                  text-sm
-                  font-semibold
-                  text-gray-600
-                  mb-2
-                "
-              >
+              <label className="block text-sm font-semibold text-gray-600 mb-2">
                 Sort By
               </label>
 
@@ -876,17 +809,13 @@ function Women() {
                 </option>
               </select>
             </div>
-
           </div>
-
-          {/* CLEAR */}
 
           {(searchTerm ||
             selectedProductType !== "All" ||
             selectedBrand !== "All" ||
             sortOption !== "default") && (
             <div className="mt-5">
-
               <button
                 onClick={clearFilters}
                 className="
@@ -898,10 +827,8 @@ function Women() {
               >
                 ✕ Clear All Filters
               </button>
-
             </div>
           )}
-
         </div>
 
         {/* =================================================
@@ -910,14 +837,7 @@ function Women() {
 
         <div className="mb-8 md:mb-10">
 
-          <h3
-            className="
-              text-xl
-              md:text-2xl
-              font-bold
-              mb-4
-            "
-          >
+          <h3 className="text-xl md:text-2xl font-bold mb-4">
             Shop By Product Type
           </h3>
 
@@ -930,7 +850,6 @@ function Women() {
               scrollbar-hide
             "
           >
-
             {productTypeOptions.map(
               (type) => (
                 <button
@@ -957,9 +876,7 @@ function Women() {
                 </button>
               )
             )}
-
           </div>
-
         </div>
 
         {/* =================================================
@@ -977,16 +894,8 @@ function Women() {
             mb-7
           "
         >
-
           <div>
-
-            <h3
-              className="
-                text-2xl
-                md:text-3xl
-                font-bold
-              "
-            >
+            <h3 className="text-2xl md:text-3xl font-bold">
               {selectedProductType === "All"
                 ? "All Women's Products"
                 : `Women's ${selectedProductType}`}
@@ -996,7 +905,6 @@ function Women() {
               {filteredProducts.length} products
               found
             </p>
-
           </div>
 
           {selectedBrand !== "All" && (
@@ -1015,7 +923,6 @@ function Women() {
               Brand: {selectedBrand}
             </div>
           )}
-
         </div>
 
         {/* =================================================
@@ -1152,8 +1059,6 @@ function Women() {
 
                     <div className="p-4 md:p-5">
 
-                      {/* BRAND */}
-
                       <p
                         className="
                           text-xs
@@ -1165,8 +1070,6 @@ function Women() {
                       >
                         {productBrand}
                       </p>
-
-                      {/* NAME */}
 
                       <Link
                         to={`/product/${productId}`}
@@ -1186,8 +1089,6 @@ function Women() {
                         </h2>
                       </Link>
 
-                      {/* PRODUCT TYPE */}
-
                       {productType && (
                         <span
                           className="
@@ -1206,8 +1107,6 @@ function Women() {
                         </span>
                       )}
 
-                      {/* CATEGORY */}
-
                       <p
                         className="
                           text-sm
@@ -1219,8 +1118,6 @@ function Women() {
                         {productItem?.category ||
                           "Women"}
                       </p>
-
-                      {/* DESCRIPTION */}
 
                       {productItem?.desc && (
                         <p
@@ -1234,8 +1131,6 @@ function Women() {
                           {productItem.desc}
                         </p>
                       )}
-
-                      {/* RATING */}
 
                       <div
                         className="
@@ -1254,19 +1149,9 @@ function Women() {
                         </span>
                       </div>
 
-                      {/* PRICE */}
-
-                      <p
-                        className="
-                          text-2xl
-                          font-bold
-                          mt-3
-                        "
-                      >
+                      <p className="text-2xl font-bold mt-3">
                         ₹{productItem?.price || 0}
                       </p>
-
-                      {/* STOCK */}
 
                       <p
                         className={`
@@ -1288,8 +1173,6 @@ function Women() {
                           ? `Stock: ${productItem.stock}`
                           : "Out of Stock"}
                       </p>
-
-                      {/* SIZES */}
 
                       {Array.isArray(
                         productItem?.sizes
@@ -1325,8 +1208,6 @@ function Women() {
                           </div>
                         )}
 
-                      {/* BUTTONS */}
-
                       <div
                         className="
                           flex
@@ -1338,7 +1219,6 @@ function Women() {
                       >
 
                         {productAlreadyInCart ? (
-
                           <Link
                             to="/cart"
                             className="
@@ -1355,9 +1235,7 @@ function Women() {
                           >
                             Go to Cart
                           </Link>
-
                         ) : (
-
                           <button
                             onClick={() =>
                               handleAddToCart(
@@ -1389,7 +1267,6 @@ function Women() {
                               ? "Out of Stock"
                               : "Add to Cart"}
                           </button>
-
                         )}
 
                         <Link
@@ -1423,10 +1300,6 @@ function Women() {
 
         ) : (
 
-          /* =================================================
-             NO PRODUCTS
-          ================================================= */
-
           <div
             className="
               bg-white
@@ -1438,18 +1311,11 @@ function Women() {
               px-5
             "
           >
-
             <div className="text-5xl mb-5">
               🛍️
             </div>
 
-            <h2
-              className="
-                text-2xl
-                md:text-3xl
-                font-bold
-              "
-            >
+            <h2 className="text-2xl md:text-3xl font-bold">
               No Products Found
             </h2>
 
@@ -1472,13 +1338,11 @@ function Women() {
             >
               View All Women's Products
             </button>
-
           </div>
 
         )}
 
       </div>
-
     </div>
   );
 }

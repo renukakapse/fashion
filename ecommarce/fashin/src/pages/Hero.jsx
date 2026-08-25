@@ -11,6 +11,12 @@ import {
 import axios from "axios";
 import { useCart } from "../context/CartContext";
 
+// =====================================================
+// BACKEND API
+// =====================================================
+
+const API = "https://fashion-3-w0ee.onrender.com";
+
 function Hero() {
   const [featuredProducts, setFeaturedProducts] = useState([]);
 
@@ -24,7 +30,7 @@ function Hero() {
     const fetchProducts = async () => {
       try {
         const response = await axios.get(
-          "http://localhost:5000/api/product/getallproduct"
+          `${API}/api/product/getallproduct`
         );
 
         let products = [];
@@ -64,7 +70,6 @@ function Hero() {
         </p>
       </section>
 
-
       {/* =====================================================
           HERO BANNER
       ===================================================== */}
@@ -79,9 +84,6 @@ function Hero() {
             w-full h-full
             object-cover
             object-center
-            sm:object-center
-            md:object-center
-            lg:object-center
           "
         />
 
@@ -198,7 +200,6 @@ function Hero() {
         </div>
       </section>
 
-
       {/* =====================================================
           SHOP BY CATEGORY
       ===================================================== */}
@@ -221,10 +222,7 @@ function Hero() {
 
         </div>
 
-
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 md:gap-7 lg:gap-8">
-
-          {/* MEN */}
 
           <CategoryCard
             image="/men.jpg"
@@ -233,16 +231,12 @@ function Hero() {
             link="/men"
           />
 
-          {/* WOMEN */}
-
           <CategoryCard
             image="/women.jpg"
             alt="Women"
             title="Women"
             link="/women"
           />
-
-          {/* KIDS */}
 
           <CategoryCard
             image="/kids.jpg"
@@ -253,7 +247,6 @@ function Hero() {
 
         </div>
       </section>
-
 
       {/* =====================================================
           SHOP BY STYLE
@@ -276,7 +269,6 @@ function Hero() {
           </p>
 
         </div>
-
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 md:gap-7 lg:gap-8">
 
@@ -355,7 +347,6 @@ function Hero() {
         </div>
       </section>
 
-
       {/* =====================================================
           TRENDING PRODUCTS
       ===================================================== */}
@@ -373,7 +364,6 @@ function Hero() {
           </h2>
 
         </div>
-
 
         {featuredProducts.length > 0 ? (
 
@@ -399,13 +389,11 @@ function Hero() {
                   typeof firstImage === "object" &&
                   firstImage?.url
                 ) {
-                  productImage =
-                    firstImage.url;
+                  productImage = firstImage.url;
                 } else if (
                   typeof firstImage === "string"
                 ) {
-                  productImage =
-                    firstImage;
+                  productImage = firstImage;
                 }
               }
 
@@ -459,9 +447,8 @@ function Hero() {
                       ❤️
                     </div>
 
-                    <Link
-                      to={`/product/${productId}`}
-                    >
+                    <Link to={`/product/${productId}`}>
+
                       <img
                         src={productImage}
                         alt={productName}
@@ -479,10 +466,10 @@ function Hero() {
                             "https://via.placeholder.com/500x600?text=No+Image";
                         }}
                       />
+
                     </Link>
 
                   </div>
-
 
                   {/* INFO */}
 
@@ -505,7 +492,6 @@ function Hero() {
                     <p className="font-bold text-xl mt-3">
                       ₹{product.price || 0}
                     </p>
-
 
                     {/* BUTTONS */}
 
@@ -537,8 +523,7 @@ function Hero() {
                               id: productId,
                               title: productName,
                               image: productImage,
-                              description:
-                                productDescription,
+                              description: productDescription,
                             })
                           }
                           className="
@@ -591,7 +576,6 @@ function Hero() {
 
       </section>
 
-
       {/* =====================================================
           ABOUT
       ===================================================== */}
@@ -610,8 +594,7 @@ function Hero() {
           bg-no-repeat
         "
         style={{
-          backgroundImage:
-            "url('/banner2.jpg')",
+          backgroundImage: "url('/banner2.jpg')",
         }}
       >
 
@@ -684,7 +667,6 @@ function Hero() {
         </div>
       </section>
 
-
       {/* =====================================================
           WHY CHOOSE US
       ===================================================== */}
@@ -702,7 +684,6 @@ function Hero() {
           </h2>
 
         </div>
-
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6 md:gap-7 lg:gap-8">
 
@@ -737,7 +718,6 @@ function Hero() {
     </div>
   );
 }
-
 
 /* =========================================================
    CATEGORY CARD
@@ -796,7 +776,6 @@ function CategoryCard({
     </div>
   );
 }
-
 
 /* =========================================================
    STYLE CARD
@@ -883,7 +862,6 @@ function StyleCard({
   );
 }
 
-
 /* =========================================================
    FEATURE CARD
 ========================================================= */
@@ -924,6 +902,5 @@ function FeatureCard({
     </div>
   );
 }
-
 
 export default Hero;
