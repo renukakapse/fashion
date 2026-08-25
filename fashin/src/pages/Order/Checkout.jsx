@@ -3,7 +3,7 @@ import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import { useCart } from "../../context/CartContext";
 
-function CheckOut() {
+function Checkout() {
   const navigate = useNavigate();
 
   const {
@@ -1508,4 +1508,4 @@ function CheckOut() {
   );
 }
 
-export default CheckOut;
+export default Checkout;

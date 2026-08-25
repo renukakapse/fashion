@@ -19,32 +19,37 @@ import Login from "./pages/User/Login";
 import Register from "./pages/User/Register";
 
 import Cart from "./pages/Order/Cart";
-import Checkout from "./pages/Order/CheckOut";
+import Checkout from "./pages/Order/Checkout";
 import Orders from "./pages/Order/Orders";
 
 function App() {
   return (
     <BrowserRouter>
-
       <CartProvider>
 
         <Navbar />
 
         <Routes>
 
-          {/* HOME */}
+          {/* =====================================================
+              HOME
+          ===================================================== */}
           <Route
             path="/"
             element={<Hero />}
           />
 
-          {/* ALL PRODUCTS */}
+          {/* =====================================================
+              ALL PRODUCTS
+          ===================================================== */}
           <Route
             path="/shop"
             element={<Shop />}
           />
 
-          {/* MEN */}
+          {/* =====================================================
+              MEN
+          ===================================================== */}
           <Route
             path="/men"
             element={<Shop />}
@@ -55,7 +60,9 @@ function App() {
             element={<Shop />}
           />
 
-          {/* WOMEN */}
+          {/* =====================================================
+              WOMEN
+          ===================================================== */}
           <Route
             path="/women"
             element={<Shop />}
@@ -66,7 +73,9 @@ function App() {
             element={<Shop />}
           />
 
-          {/* KIDS */}
+          {/* =====================================================
+              KIDS
+          ===================================================== */}
           <Route
             path="/kids"
             element={<Shop />}
@@ -77,13 +86,17 @@ function App() {
             element={<Shop />}
           />
 
-          {/* PRODUCT DETAILS */}
+          {/* =====================================================
+              PRODUCT DETAILS
+          ===================================================== */}
           <Route
             path="/product/:id"
             element={<ProductDetails />}
           />
 
-          {/* USER */}
+          {/* =====================================================
+              USER
+          ===================================================== */}
           <Route
             path="/profile"
             element={<Profile />}
@@ -99,7 +112,9 @@ function App() {
             element={<Register />}
           />
 
-          {/* ORDER */}
+          {/* =====================================================
+              ORDER
+          ===================================================== */}
           <Route
             path="/cart"
             element={<Cart />}
@@ -107,7 +122,7 @@ function App() {
 
           <Route
             path="/checkout"
-            element={<CheckOut />}
+            element={<Checkout />}
           />
 
           <Route
@@ -115,7 +130,9 @@ function App() {
             element={<Orders />}
           />
 
-          {/* FALLBACK */}
+          {/* =====================================================
+              FALLBACK
+          ===================================================== */}
           <Route
             path="*"
             element={<Hero />}
@@ -126,7 +143,6 @@ function App() {
         <Footer />
 
       </CartProvider>
-
     </BrowserRouter>
   );
 }
