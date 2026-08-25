@@ -107,7 +107,7 @@ function App() {
 
           <Route
             path="/checkout"
-            element={<Checkout />}
+            element={<CheckOut />}
           />
 
           <Route
