@@ -1,6 +1,5 @@
 import express from "express";
 import dotenv from "dotenv";
-import cors from "cors";
 import dns from "node:dns";
 import path from "path";
 import cookieParser from "cookie-parser";
@@ -15,10 +14,6 @@ import paymentRoutes from "./routes/paymentRoute.js";
 
 import adminRoute from "./routes/admin/adminRoutes.js";
 import adminOrderRoute from "./routes/admin/adminOrderRoute.js";
-
-// =====================================================
-// ENV
-// =====================================================
 
 dotenv.config();
 
@@ -37,10 +32,6 @@ dns.setServers([
 
 await connectDB();
 
-// =====================================================
-// APP
-// =====================================================
-
 const app = express();
 
 // =====================================================
@@ -53,44 +44,37 @@ const allowedOrigins = [
   "https://fashion-6.onrender.com",
 ];
 
-app.use(
-  cors({
-    origin: function (origin, callback) {
-      // Allow Postman / server-to-server requests
-      if (!origin) {
-        return callback(null, true);
-      }
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
 
-      // Allow registered frontend origins
-      if (allowedOrigins.includes(origin)) {
-        return callback(null, true);
-      }
+  if (allowedOrigins.includes(origin)) {
+    res.header(
+      "Access-Control-Allow-Origin",
+      origin
+    );
+  }
 
-      console.log("❌ CORS BLOCKED:", origin);
+  res.header(
+    "Access-Control-Allow-Credentials",
+    "true"
+  );
 
-      return callback(
-        new Error("Not allowed by CORS")
-      );
-    },
+  res.header(
+    "Access-Control-Allow-Methods",
+    "GET,POST,PUT,PATCH,DELETE,OPTIONS"
+  );
 
-    credentials: true,
+  res.header(
+    "Access-Control-Allow-Headers",
+    "Content-Type, Authorization, X-Requested-With"
+  );
 
-    methods: [
-      "GET",
-      "POST",
-      "PUT",
-      "PATCH",
-      "DELETE",
-      "OPTIONS",
-    ],
+  if (req.method === "OPTIONS") {
+    return res.sendStatus(204);
+  }
 
-    allowedHeaders: [
-      "Content-Type",
-      "Authorization",
-      "X-Requested-With",
-    ],
-  })
-);
+  next();
+});
 
 // =====================================================
 // BODY PARSER
@@ -116,21 +100,18 @@ app.use(
 app.use(cookieParser());
 
 // =====================================================
-// STATIC UPLOADS
+// STATIC
 // =====================================================
 
 app.use(
   "/uploads",
   express.static(
-    path.join(
-      process.cwd(),
-      "uploads"
-    )
+    path.join(process.cwd(), "uploads")
   )
 );
 
 // =====================================================
-// ADMIN ROUTES
+// ADMIN
 // =====================================================
 
 app.use(
@@ -149,7 +130,7 @@ app.use(
 );
 
 // =====================================================
-// USER ROUTES
+// USER
 // =====================================================
 
 app.use(
@@ -158,7 +139,7 @@ app.use(
 );
 
 // =====================================================
-// PRODUCT ROUTES
+// PRODUCT
 // =====================================================
 
 app.use(
@@ -166,14 +147,13 @@ app.use(
   productRoute
 );
 
-// Optional alternative product API
 app.use(
   "/api/products",
   productRoute
 );
 
 // =====================================================
-// CART ROUTES
+// CART
 // =====================================================
 
 app.use(
@@ -182,7 +162,7 @@ app.use(
 );
 
 // =====================================================
-// ORDER ROUTES
+// ORDER
 // =====================================================
 
 app.use(
@@ -191,7 +171,7 @@ app.use(
 );
 
 // =====================================================
-// PAYMENT ROUTES
+// PAYMENT
 // =====================================================
 
 app.use(
@@ -211,7 +191,7 @@ app.get("/", (req, res) => {
 });
 
 // =====================================================
-// 404 HANDLER
+// 404
 // =====================================================
 
 app.use((req, res) => {
@@ -228,16 +208,7 @@ app.use((req, res) => {
 app.use((err, req, res, next) => {
   console.error("❌ SERVER ERROR:", err);
 
-  // CORS error
-  if (err.message === "Not allowed by CORS") {
-    return res.status(403).json({
-      success: false,
-      message: "CORS error: Origin not allowed",
-    });
-  }
-
-  // Other errors
-  return res.status(500).json({
+  res.status(500).json({
     success: false,
     message:
       err.message || "Internal Server Error",
