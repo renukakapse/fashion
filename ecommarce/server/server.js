@@ -18,10 +18,18 @@ import adminOrderRoute from "./routes/admin/adminOrderRoute.js";
 
 dotenv.config();
 
+// =====================================================
+// DNS
+// =====================================================
+
 dns.setServers([
   "8.8.8.8",
   "8.8.4.4",
 ]);
+
+// =====================================================
+// DATABASE
+// =====================================================
 
 await connectDB();
 
@@ -31,18 +39,53 @@ const app = express();
 // CORS
 // =====================================================
 
+const allowedOrigins = [
+  "http://localhost:5173",
+  "http://localhost:5174",
+  "https://fashion-6.onrender.com",
+];
+
 app.use(
   cors({
-    origin: [
-      "http://localhost:5173",
-      "http://localhost:5174",
-    ],
+    origin: function (origin, callback) {
+      // Allow requests without origin
+      // Example: Postman / server-to-server
+      if (!origin) {
+        return callback(null, true);
+      }
+
+      if (allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+
+      console.log("❌ CORS BLOCKED:", origin);
+
+      return callback(
+        new Error("Not allowed by CORS")
+      );
+    },
+
     credentials: true,
+
+    methods: [
+      "GET",
+      "POST",
+      "PUT",
+      "PATCH",
+      "DELETE",
+      "OPTIONS",
+    ],
+
+    allowedHeaders: [
+      "Content-Type",
+      "Authorization",
+      "X-Requested-With",
+    ],
   })
 );
 
 // =====================================================
-// MIDDLEWARE
+// BODY PARSER
 // =====================================================
 
 app.use(
@@ -58,10 +101,14 @@ app.use(
   })
 );
 
+// =====================================================
+// COOKIE
+// =====================================================
+
 app.use(cookieParser());
 
 // =====================================================
-// STATIC
+// STATIC FILES
 // =====================================================
 
 app.use(
@@ -145,13 +192,44 @@ app.use(
 );
 
 // =====================================================
-// TEST
+// TEST API
 // =====================================================
 
 app.get("/", (req, res) => {
   res.json({
     success: true,
     message: "E-commerce API is running",
+  });
+});
+
+// =====================================================
+// 404 API
+// =====================================================
+
+app.use((req, res) => {
+  res.status(404).json({
+    success: false,
+    message: `Route not found: ${req.method} ${req.originalUrl}`,
+  });
+});
+
+// =====================================================
+// ERROR HANDLER
+// =====================================================
+
+app.use((err, req, res, next) => {
+  console.error("SERVER ERROR:", err);
+
+  if (err.message === "Not allowed by CORS") {
+    return res.status(403).json({
+      success: false,
+      message: "CORS error: Origin not allowed",
+    });
+  }
+
+  res.status(500).json({
+    success: false,
+    message: err.message || "Internal Server Error",
   });
 });
 
@@ -164,6 +242,6 @@ const SERVER =
 
 app.listen(SERVER, () => {
   console.log(
-    `🚀 Server running at http://localhost:${SERVER}`
+    `🚀 Server running on port ${SERVER}`
   );
 });
