@@ -18,31 +18,78 @@ import adminOrderRoute from "./routes/admin/adminOrderRoute.js";
 
 dotenv.config();
 
+// =====================================================
+// DNS
+// =====================================================
+
 dns.setServers([
   "8.8.8.8",
   "8.8.4.4",
 ]);
 
-await connectDB();
+// =====================================================
+// APP
+// =====================================================
 
 const app = express();
 
 // =====================================================
-// CORS
+// CORS - FIXED
 // =====================================================
+
+const allowedOrigins = [
+  "http://localhost:5173",
+  "http://localhost:5174",
+
+  // FRONTEND RENDER
+  "https://fashion-6.onrender.com",
+];
 
 app.use(
   cors({
-    origin: [
-      "http://localhost:5173",
-      "http://localhost:5174",
-    ],
+    origin: function (origin, callback) {
+      // Postman / server-to-server requests
+      if (!origin) {
+        return callback(null, true);
+      }
+
+      if (allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+
+      console.log("CORS BLOCKED ORIGIN:", origin);
+
+      return callback(
+        new Error("Not allowed by CORS")
+      );
+    },
+
     credentials: true,
+
+    methods: [
+      "GET",
+      "POST",
+      "PUT",
+      "PATCH",
+      "DELETE",
+      "OPTIONS",
+    ],
+
+    allowedHeaders: [
+      "Content-Type",
+      "Authorization",
+    ],
   })
 );
 
 // =====================================================
-// MIDDLEWARE
+// OPTIONS / PREFLIGHT
+// =====================================================
+
+app.options("*", cors());
+
+// =====================================================
+// BODY PARSER
 // =====================================================
 
 app.use(
@@ -58,10 +105,14 @@ app.use(
   })
 );
 
+// =====================================================
+// COOKIE
+// =====================================================
+
 app.use(cookieParser());
 
 // =====================================================
-// STATIC
+// STATIC FILES
 // =====================================================
 
 app.use(
@@ -75,7 +126,7 @@ app.use(
 );
 
 // =====================================================
-// ADMIN
+// ADMIN ROUTES
 // =====================================================
 
 app.use(
@@ -94,7 +145,7 @@ app.use(
 );
 
 // =====================================================
-// USER
+// USER ROUTES
 // =====================================================
 
 app.use(
@@ -103,7 +154,7 @@ app.use(
 );
 
 // =====================================================
-// PRODUCT
+// PRODUCT ROUTES
 // =====================================================
 
 app.use(
@@ -111,14 +162,14 @@ app.use(
   productRoute
 );
 
-// Optional same product API
+// Optional
 app.use(
   "/api/products",
   productRoute
 );
 
 // =====================================================
-// CART
+// CART ROUTES
 // =====================================================
 
 app.use(
@@ -127,7 +178,7 @@ app.use(
 );
 
 // =====================================================
-// ORDER
+// ORDER ROUTES
 // =====================================================
 
 app.use(
@@ -136,7 +187,7 @@ app.use(
 );
 
 // =====================================================
-// PAYMENT
+// PAYMENT ROUTES
 // =====================================================
 
 app.use(
@@ -145,25 +196,92 @@ app.use(
 );
 
 // =====================================================
-// TEST
+// HEALTH CHECK
 // =====================================================
 
 app.get("/", (req, res) => {
-  res.json({
+  res.status(200).json({
     success: true,
     message: "E-commerce API is running",
   });
 });
 
 // =====================================================
-// SERVER
+// PRODUCT TEST ROUTE
+// =====================================================
+
+app.get("/test-products", async (req, res) => {
+  try {
+    res.status(200).json({
+      success: true,
+      message: "Product API server is working",
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+});
+
+// =====================================================
+// GLOBAL ERROR HANDLER
+// =====================================================
+
+app.use((err, req, res, next) => {
+  console.error(
+    "GLOBAL ERROR:",
+    err
+  );
+
+  if (err.message === "Not allowed by CORS") {
+    return res.status(403).json({
+      success: false,
+      message: "CORS blocked this origin",
+    });
+  }
+
+  return res.status(500).json({
+    success: false,
+    message: "Internal Server Error",
+    error: err.message,
+  });
+});
+
+// =====================================================
+// START SERVER
 // =====================================================
 
 const SERVER =
   process.env.PORT || 5000;
 
-app.listen(SERVER, () => {
-  console.log(
-    `🚀 Server running at http://localhost:${SERVER}`
-  );
-});
+const startServer = async () => {
+  try {
+    // Connect MongoDB
+    await connectDB();
+
+    app.listen(
+      SERVER,
+      "0.0.0.0",
+      () => {
+        console.log(
+          `🚀 Server running on port ${SERVER}`
+        );
+
+        console.log(
+          "✅ Frontend allowed:",
+          allowedOrigins
+        );
+      }
+    );
+  } catch (error) {
+    console.error(
+      "❌ SERVER START ERROR:",
+      error
+    );
+
+    process.exit(1);
+  }
+};
+
+startServer();

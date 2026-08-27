@@ -10,19 +10,23 @@ import { useCart } from "../context/CartContext";
 
 function Shop() {
   // =====================================================
-  // API
+  // BACKEND API
   // =====================================================
 
-  const API = "https://fashion-3-w0ee.onrender.com/api/product";
+  const API =
+    "https://fashion-3-w0ee.onrender.com/api/product";
 
   // =====================================================
   // STATE
   // =====================================================
 
   const [allProducts, setAllProducts] = useState([]);
-  const [selectedCategory, setSelectedCategory] = useState("All");
+  const [selectedCategory, setSelectedCategory] =
+    useState("All");
+
   const [selectedProductType, setSelectedProductType] =
     useState("All");
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -30,6 +34,7 @@ function Shop() {
 
   const navigate = useNavigate();
   const location = useLocation();
+
   const { subcategory } = useParams();
 
   // =====================================================
@@ -68,11 +73,13 @@ function Shop() {
 
     if (path.startsWith("/men/")) {
       setSelectedCategory("Men");
+
       setSelectedProductType(
         subcategory
           ? decodeURIComponent(subcategory)
           : "All"
       );
+
       return;
     }
 
@@ -85,11 +92,13 @@ function Shop() {
 
     if (path.startsWith("/women/")) {
       setSelectedCategory("Women");
+
       setSelectedProductType(
         subcategory
           ? decodeURIComponent(subcategory)
           : "All"
       );
+
       return;
     }
 
@@ -102,11 +111,13 @@ function Shop() {
 
     if (path.startsWith("/kids/")) {
       setSelectedCategory("Kids");
+
       setSelectedProductType(
         subcategory
           ? decodeURIComponent(subcategory)
           : "All"
       );
+
       return;
     }
 
@@ -124,8 +135,15 @@ function Shop() {
         setLoading(true);
         setError("");
 
-        const response = await axios.get(
-          `${API}/getallproduct`
+        const url = `${API}/getallproduct`;
+
+        console.log("FETCHING PRODUCTS FROM:", url);
+
+        const response = await axios.get(url);
+
+        console.log(
+          "PRODUCT API STATUS:",
+          response.status
         );
 
         console.log(
@@ -133,31 +151,93 @@ function Shop() {
           response.data
         );
 
+        // -------------------------------------------------
+        // RESPONSE FORMAT 1
+        // {
+        //   success: true,
+        //   products: [...]
+        // }
+        // -------------------------------------------------
+
         if (
-          response.data?.success &&
+          response.data &&
+          response.data.success === true &&
           Array.isArray(response.data.products)
         ) {
           setAllProducts(response.data.products);
-        } else if (
-          Array.isArray(response.data)
-        ) {
-          setAllProducts(response.data);
-        } else {
-          setAllProducts([]);
-          setError("Products data not found.");
+          return;
         }
-      } catch (err) {
-        console.error(
-          "PRODUCT ERROR:",
-          err.response?.data || err.message
-        );
+
+        // -------------------------------------------------
+        // RESPONSE FORMAT 2
+        // {
+        //   products: [...]
+        // }
+        // -------------------------------------------------
+
+        if (
+          response.data &&
+          Array.isArray(response.data.products)
+        ) {
+          setAllProducts(response.data.products);
+          return;
+        }
+
+        // -------------------------------------------------
+        // RESPONSE FORMAT 3
+        // [...]
+        // -------------------------------------------------
+
+        if (Array.isArray(response.data)) {
+          setAllProducts(response.data);
+          return;
+        }
+
+        // -------------------------------------------------
+        // NO PRODUCTS DATA
+        // -------------------------------------------------
+
+        setAllProducts([]);
 
         setError(
-          err.response?.data?.message ||
-            "Unable to load products."
+          "Products data not found from server."
+        );
+      } catch (err) {
+        console.error(
+          "PRODUCT API ERROR:",
+          err
+        );
+
+        console.error(
+          "ERROR RESPONSE:",
+          err.response?.data
+        );
+
+        console.error(
+          "ERROR STATUS:",
+          err.response?.status
         );
 
         setAllProducts([]);
+
+        if (err.response?.status === 404) {
+          setError(
+            "Product API not found. Please check backend route."
+          );
+        } else if (err.response?.status === 500) {
+          setError(
+            "Server error while loading products."
+          );
+        } else if (err.code === "ERR_NETWORK") {
+          setError(
+            "Unable to connect to backend server."
+          );
+        } else {
+          setError(
+            err.response?.data?.message ||
+              "Unable to load products."
+          );
+        }
       } finally {
         setLoading(false);
       }
@@ -212,9 +292,7 @@ function Shop() {
       )
       .filter(Boolean);
 
-    const uniqueTypes = [
-      ...new Set(types),
-    ];
+    const uniqueTypes = [...new Set(types)];
 
     return ["All", ...uniqueTypes];
   }, [categoryProducts]);
@@ -305,9 +383,7 @@ function Shop() {
         return firstImage.url;
       }
 
-      if (
-        typeof firstImage === "string"
-      ) {
+      if (typeof firstImage === "string") {
         return firstImage;
       }
     }
@@ -397,13 +473,11 @@ function Shop() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
 
         {/* HEADER */}
 
         <div className="text-center mb-8 sm:mb-10">
-
           <p className="text-yellow-600 uppercase tracking-[0.25em] sm:tracking-[0.3em] font-semibold text-xs sm:text-sm">
             Discover Fashion
           </p>
@@ -415,7 +489,6 @@ function Shop() {
           <p className="text-gray-500 mt-3 text-sm sm:text-base">
             Explore our latest fashion collection
           </p>
-
         </div>
 
         {/* FILTER BOX */}
@@ -427,7 +500,6 @@ function Shop() {
             {/* CATEGORY */}
 
             <div>
-
               <label className="block font-semibold mb-2 text-sm sm:text-base">
                 Search Category
               </label>
@@ -437,7 +509,6 @@ function Shop() {
                 onChange={handleCategoryChange}
                 className="w-full p-3 sm:p-4 border border-gray-300 rounded-xl bg-white text-black outline-none focus:ring-2 focus:ring-yellow-400"
               >
-
                 <option value="All">
                   All
                 </option>
@@ -453,15 +524,12 @@ function Shop() {
                 <option value="Kids">
                   Kids
                 </option>
-
               </select>
-
             </div>
 
             {/* PRODUCT TYPE */}
 
             <div>
-
               <label className="block font-semibold mb-2 text-sm sm:text-base">
                 Product Type
               </label>
@@ -471,7 +539,6 @@ function Shop() {
                 onChange={handleProductTypeChange}
                 className="w-full p-3 sm:p-4 border border-gray-300 rounded-xl bg-white text-black outline-none focus:ring-2 focus:ring-yellow-400"
               >
-
                 {productTypeOptions.map(
                   (type) => (
                     <option
@@ -482,36 +549,31 @@ function Shop() {
                     </option>
                   )
                 )}
-
               </select>
-
             </div>
-
           </div>
 
           {/* CLEAR */}
 
           {selectedProductType !== "All" && (
             <button
+              type="button"
               onClick={clearFilter}
               className="mt-5 text-red-500 font-semibold hover:text-red-700 text-sm sm:text-base"
             >
               ✕ Clear Product Type
             </button>
           )}
-
         </div>
 
         {/* PRODUCT TYPE BUTTONS */}
 
         <div className="mb-8 sm:mb-10">
-
           <h3 className="text-lg sm:text-xl font-bold mb-4">
             Shop By Product Type
           </h3>
 
           <div className="flex gap-2 sm:gap-3 overflow-x-auto pb-3">
-
             {productTypeOptions.map(
               (type) => (
                 <button
@@ -538,17 +600,13 @@ function Shop() {
                 </button>
               )
             )}
-
           </div>
-
         </div>
 
         {/* TITLE */}
 
         <div className="flex flex-col sm:flex-row justify-between sm:items-center mb-6 gap-3">
-
           <div>
-
             <p className="text-sm text-gray-500">
               Category
             </p>
@@ -556,21 +614,15 @@ function Shop() {
             <h2 className="text-xl sm:text-2xl font-bold">
               {pageTitle}
             </h2>
-
           </div>
 
           <p className="text-gray-600 text-sm sm:text-base">
-
             Showing{" "}
-
             <span className="font-bold text-black">
               {filteredProducts.length}
             </span>{" "}
-
             products
-
           </p>
-
         </div>
 
         {/* ERROR */}
@@ -578,18 +630,26 @@ function Shop() {
         {error && (
           <div className="bg-red-50 border border-red-200 text-red-600 p-4 rounded-xl mb-8 text-center text-sm sm:text-base">
             {error}
+
+            <button
+              type="button"
+              onClick={() =>
+                window.location.reload()
+              }
+              className="block mx-auto mt-3 bg-black text-white px-5 py-2 rounded-lg"
+            >
+              Retry
+            </button>
           </div>
         )}
 
         {/* PRODUCTS */}
 
         {filteredProducts.length > 0 ? (
-
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 sm:gap-6 lg:gap-8">
 
             {filteredProducts.map(
               (product) => {
-
                 const productId =
                   product._id;
 
@@ -615,7 +675,6 @@ function Shop() {
                   isProductInCart(product);
 
                 return (
-
                   <div
                     key={productId}
                     className="bg-white rounded-2xl overflow-hidden shadow-md hover:shadow-2xl transition duration-300 group"
@@ -627,7 +686,6 @@ function Shop() {
                       to={`/product/${productId}`}
                       className="block"
                     >
-
                       <div className="relative overflow-hidden">
 
                         <img
@@ -643,9 +701,7 @@ function Shop() {
                         <span className="absolute top-3 sm:top-4 left-3 sm:left-4 bg-black text-white text-[10px] sm:text-xs px-3 py-1.5 sm:py-2 rounded-full">
                           {productCategory}
                         </span>
-
                       </div>
-
                     </Link>
 
                     {/* CONTENT */}
@@ -665,11 +721,9 @@ function Shop() {
                       <Link
                         to={`/product/${productId}`}
                       >
-
                         <h2 className="text-lg sm:text-xl font-bold mt-2 hover:text-yellow-500 transition line-clamp-1">
                           {productName}
                         </h2>
-
                       </Link>
 
                       {/* PRODUCT TYPE */}
@@ -685,11 +739,9 @@ function Shop() {
                       {normalize(product.category) ===
                         "kids" &&
                         product.type && (
-
                           <span className="inline-block bg-pink-100 text-pink-700 px-3 py-1 rounded-full text-xs font-semibold mt-2 ml-2">
                             {product.type}
                           </span>
-
                         )}
 
                       {/* DESCRIPTION */}
@@ -707,45 +759,36 @@ function Shop() {
                       {/* STOCK */}
 
                       <p className="text-sm mt-1">
-
                         {Number(product.stock) > 0 ? (
-
                           <span className="text-green-600 font-semibold">
                             ✓ In Stock ({product.stock})
                           </span>
-
                         ) : (
-
                           <span className="text-red-600 font-semibold">
                             ✕ Out of Stock
                           </span>
-
                         )}
-
                       </p>
 
                       {/* SIZE */}
 
                       {Array.isArray(product.sizes) &&
                         product.sizes.length > 0 && (
-
                           <div className="flex gap-2 mt-4 flex-wrap">
-
                             {product.sizes.map(
-                              (size, index) => (
-
+                              (
+                                size,
+                                index
+                              ) => (
                                 <span
                                   key={`${productId}-${size}-${index}`}
                                   className="border border-gray-300 px-2.5 sm:px-3 py-1 rounded-lg text-xs sm:text-sm font-medium"
                                 >
                                   {size}
                                 </span>
-
                               )
                             )}
-
                           </div>
-
                         )}
 
                       {/* BUTTONS */}
@@ -753,31 +796,33 @@ function Shop() {
                       <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 mt-5">
 
                         {productAlreadyInCart ? (
-
                           <Link
                             to="/cart"
                             className="flex-1 bg-green-600 hover:bg-green-700 text-white text-center py-3 rounded-xl font-semibold text-sm sm:text-base"
                           >
                             Go to Cart
                           </Link>
-
                         ) : (
-
                           <button
                             type="button"
                             disabled={
-                              Number(product.stock) <= 0
+                              Number(
+                                product.stock
+                              ) <= 0
                             }
                             onClick={() =>
-                              handleAddToCart(product)
+                              handleAddToCart(
+                                product
+                              )
                             }
                             className="flex-1 bg-black hover:bg-gray-800 text-white py-3 rounded-xl font-semibold disabled:bg-gray-400 disabled:cursor-not-allowed text-sm sm:text-base"
                           >
-                            {Number(product.stock) <= 0
+                            {Number(
+                              product.stock
+                            ) <= 0
                               ? "Out of Stock"
                               : "Add to Cart"}
                           </button>
-
                         )}
 
                         <Link
@@ -788,19 +833,13 @@ function Shop() {
                         </Link>
 
                       </div>
-
                     </div>
-
                   </div>
-
                 );
               }
             )}
-
           </div>
-
         ) : (
-
           /* NO PRODUCTS */
 
           <div className="bg-white rounded-2xl shadow-md text-center py-16 sm:py-20 px-5">
@@ -824,13 +863,9 @@ function Shop() {
             >
               View All Products
             </button>
-
           </div>
-
         )}
-
       </div>
-
     </div>
   );
 }
