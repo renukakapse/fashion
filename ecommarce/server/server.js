@@ -16,6 +16,10 @@ import paymentRoutes from "./routes/paymentRoute.js";
 import adminRoute from "./routes/admin/adminRoutes.js";
 import adminOrderRoute from "./routes/admin/adminOrderRoute.js";
 
+// =====================================================
+// ENV
+// =====================================================
+
 dotenv.config();
 
 // =====================================================
@@ -33,6 +37,10 @@ dns.setServers([
 
 await connectDB();
 
+// =====================================================
+// APP
+// =====================================================
+
 const app = express();
 
 // =====================================================
@@ -48,12 +56,12 @@ const allowedOrigins = [
 app.use(
   cors({
     origin: function (origin, callback) {
-      // Allow requests without origin
-      // Example: Postman / server-to-server
+      // Allow Postman / server-to-server requests
       if (!origin) {
         return callback(null, true);
       }
 
+      // Allow registered frontend origins
       if (allowedOrigins.includes(origin)) {
         return callback(null, true);
       }
@@ -108,7 +116,7 @@ app.use(
 app.use(cookieParser());
 
 // =====================================================
-// STATIC FILES
+// STATIC UPLOADS
 // =====================================================
 
 app.use(
@@ -122,7 +130,7 @@ app.use(
 );
 
 // =====================================================
-// ADMIN
+// ADMIN ROUTES
 // =====================================================
 
 app.use(
@@ -141,7 +149,7 @@ app.use(
 );
 
 // =====================================================
-// USER
+// USER ROUTES
 // =====================================================
 
 app.use(
@@ -150,7 +158,7 @@ app.use(
 );
 
 // =====================================================
-// PRODUCT
+// PRODUCT ROUTES
 // =====================================================
 
 app.use(
@@ -158,14 +166,14 @@ app.use(
   productRoute
 );
 
-// Optional same product API
+// Optional alternative product API
 app.use(
   "/api/products",
   productRoute
 );
 
 // =====================================================
-// CART
+// CART ROUTES
 // =====================================================
 
 app.use(
@@ -174,7 +182,7 @@ app.use(
 );
 
 // =====================================================
-// ORDER
+// ORDER ROUTES
 // =====================================================
 
 app.use(
@@ -183,7 +191,7 @@ app.use(
 );
 
 // =====================================================
-// PAYMENT
+// PAYMENT ROUTES
 // =====================================================
 
 app.use(
@@ -192,18 +200,18 @@ app.use(
 );
 
 // =====================================================
-// TEST API
+// ROOT TEST
 // =====================================================
 
 app.get("/", (req, res) => {
-  res.json({
+  res.status(200).json({
     success: true,
     message: "E-commerce API is running",
   });
 });
 
 // =====================================================
-// 404 API
+// 404 HANDLER
 // =====================================================
 
 app.use((req, res) => {
@@ -218,8 +226,9 @@ app.use((req, res) => {
 // =====================================================
 
 app.use((err, req, res, next) => {
-  console.error("SERVER ERROR:", err);
+  console.error("❌ SERVER ERROR:", err);
 
+  // CORS error
   if (err.message === "Not allowed by CORS") {
     return res.status(403).json({
       success: false,
@@ -227,9 +236,11 @@ app.use((err, req, res, next) => {
     });
   }
 
-  res.status(500).json({
+  // Other errors
+  return res.status(500).json({
     success: false,
-    message: err.message || "Internal Server Error",
+    message:
+      err.message || "Internal Server Error",
   });
 });
 
